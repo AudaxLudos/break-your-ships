@@ -25,7 +25,19 @@ public class DModPickerButton extends BaseCustomUIPanelPlugin {
 
     @Override
     public void buttonPressed(Object buttonId) {
-
+        if (buttonId instanceof ShipAPI) {
+            try {
+                UIPanelAPI currentTab = (UIPanelAPI) ReflectionUtils.invoke("getCurrentTab", UIUtils.getCoreUI(), new Object[]{}, null, null);
+                UIPanelAPI refitPanel = (UIPanelAPI) ReflectionUtils.invoke("getRefitPanel", currentTab, new Object[]{}, null, null);
+                UIPanelAPI modsPanel = (UIPanelAPI) ReflectionUtils.invoke("getModDisplay", refitPanel, new Object[]{}, null, null);
+                UIPanelAPI designPanel = (UIPanelAPI) ReflectionUtils.invoke("getDesignDisplay", refitPanel, new Object[]{}, null, null);
+                UIPanelAPI shipPanel = (UIPanelAPI) ReflectionUtils.invoke("getShipDisplay", refitPanel, new Object[]{}, null, null);
+                UIComponentAPI component = new DModPickerPanel(this.ship, refitPanel, modsPanel, shipPanel).getMainPanel();
+                refitPanel.addComponent(component);
+            } catch (Exception e) {
+                System.out.println("Failed to show d-mod picker menu");
+            }
+        }
     }
 
     public CustomPanelAPI getMainPanel() {
