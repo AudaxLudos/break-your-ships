@@ -3,13 +3,16 @@ package breakyourships.ui;
 import breakyourships.utils.UIUtils;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
+import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
 
 import java.awt.*;
+import java.util.List;
 
 public class BackgroundPlugin extends BaseCustomUIPanelPlugin {
     private PositionAPI position;
     private boolean fullscreen = true;
+    private boolean consumeEvents = false;
     private boolean hasBackground = true;
     private Color backgroundColor = Color.MAGENTA;
 
@@ -36,8 +39,21 @@ public class BackgroundPlugin extends BaseCustomUIPanelPlugin {
         }
     }
 
+    @Override
+    public void processInput(List<InputEventAPI> events) {
+        for (InputEventAPI event : events) {
+            if (this.consumeEvents) {
+                event.consume();
+            }
+        }
+    }
+
     public void setFullscreen(boolean fullscreen) {
         this.fullscreen = fullscreen;
+    }
+
+    public void setConsumeEvents(boolean consumeEvents) {
+        this.consumeEvents = consumeEvents;
     }
 
     public void setHasBackground(boolean hasBackground) {

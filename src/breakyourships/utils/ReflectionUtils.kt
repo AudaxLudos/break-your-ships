@@ -10,18 +10,30 @@ Concepts have been learned from lyravega, float, andylizi and their mods.
 internal object ReflectionUtils {
 
     private val fieldClass = Class.forName("java.lang.reflect.Field", false, Class::class.java.classLoader)
-    private val setFieldHandle = MethodHandles.lookup().findVirtual(fieldClass, "set", MethodType.methodType(Void.TYPE, Any::class.java, Any::class.java))
-    private val getFieldHandle = MethodHandles.lookup().findVirtual(fieldClass, "get", MethodType.methodType(Any::class.java, Any::class.java))
-    private val getFieldTypeHandle = MethodHandles.lookup().findVirtual(fieldClass, "getType", MethodType.methodType(Class::class.java))
-    private val getFieldNameHandle = MethodHandles.lookup().findVirtual(fieldClass, "getName", MethodType.methodType(String::class.java))
-    private val setFieldAccessibleHandle = MethodHandles.lookup().findVirtual(fieldClass,"setAccessible", MethodType.methodType(Void.TYPE, Boolean::class.javaPrimitiveType))
+    private val setFieldHandle = MethodHandles.lookup()
+        .findVirtual(fieldClass, "set", MethodType.methodType(Void.TYPE, Any::class.java, Any::class.java))
+    private val getFieldHandle =
+        MethodHandles.lookup().findVirtual(fieldClass, "get", MethodType.methodType(Any::class.java, Any::class.java))
+    private val getFieldTypeHandle =
+        MethodHandles.lookup().findVirtual(fieldClass, "getType", MethodType.methodType(Class::class.java))
+    private val getFieldNameHandle =
+        MethodHandles.lookup().findVirtual(fieldClass, "getName", MethodType.methodType(String::class.java))
+    private val setFieldAccessibleHandle = MethodHandles.lookup()
+        .findVirtual(fieldClass, "setAccessible", MethodType.methodType(Void.TYPE, Boolean::class.javaPrimitiveType))
 
     private val methodClass = Class.forName("java.lang.reflect.Method", false, Class::class.java.classLoader)
-    private val getMethodNameHandle = MethodHandles.lookup().findVirtual(methodClass, "getName", MethodType.methodType(String::class.java))
-    private val getMethodParametersHandle = MethodHandles.lookup().findVirtual(methodClass, "getParameterTypes", MethodType.methodType(arrayOf<Class<*>>().javaClass))
-    private val getMethodReturnTypeHandle = MethodHandles.lookup().findVirtual(methodClass, "getReturnType", MethodType.methodType(Class::class.java))
+    private val getMethodNameHandle =
+        MethodHandles.lookup().findVirtual(methodClass, "getName", MethodType.methodType(String::class.java))
+    private val getMethodParametersHandle = MethodHandles.lookup()
+        .findVirtual(methodClass, "getParameterTypes", MethodType.methodType(arrayOf<Class<*>>().javaClass))
+    private val getMethodReturnTypeHandle =
+        MethodHandles.lookup().findVirtual(methodClass, "getReturnType", MethodType.methodType(Class::class.java))
 
-    private val invokeMethodHandle = MethodHandles.lookup().findVirtual(methodClass, "invoke", MethodType.methodType(Any::class.java, Any::class.java, Array<Any>::class.java))
+    private val invokeMethodHandle = MethodHandles.lookup().findVirtual(
+        methodClass,
+        "invoke",
+        MethodType.methodType(Any::class.java, Any::class.java, Array<Any>::class.java)
+    )
 
 
     //Cache
@@ -37,11 +49,14 @@ internal object ReflectionUtils {
         val clazz: Class<*>,
         val fieldName: String?,
         val fieldType: Class<*>?,
-        val withSuper: Boolean)
+        val withSuper: Boolean
+    )
+
     class ReflectedField(private val field: Any) {
         fun get(instance: Any?): Any? {
             return getFieldHandle.invoke(field, instance)
         }
+
         fun set(instance: Any?, value: Any?) {
             setFieldHandle.invoke(field, instance, value)
         }
@@ -53,15 +68,16 @@ internal object ReflectionUtils {
         val methodName: String?,
         val numOfParams: Int?,
         val returnType: Class<*>?,
-        val parameterTypes: List<Class<*>?>?) {
-    }
+        val parameterTypes: List<Class<*>?>?
+    )
+
     class ReflectedMethod(private val method: Any) {
-        fun invoke(instance: Any?, vararg arguments: Any?): Any? = invokeMethodHandle.invoke(method, instance, arguments)
+        fun invoke(instance: Any?, vararg arguments: Any?): Any? =
+            invokeMethodHandle.invoke(method, instance, arguments)
     }
 
     @JvmStatic
-    fun set(fieldName: String? = null, instanceToModify: Any, newValue: Any?, fieldType: Class<*>? = null)
-    {
+    fun set(fieldName: String? = null, instanceToModify: Any, newValue: Any?, fieldType: Class<*>? = null) {
         getField(fieldName, instanceToModify.javaClass, fieldType)!!.set(instanceToModify, newValue)
     }
 
@@ -70,8 +86,7 @@ internal object ReflectionUtils {
         return getField(fieldName, instanceToGetFrom.javaClass, fieldType)!!.get(instanceToGetFrom)
     }
 
-    fun instantiate(clazz: Class<*>, vararg arguments: Any?) : Any?
-    {
+    fun instantiate(clazz: Class<*>, vararg arguments: Any?): Any? {
         val args = arguments.map { it!!::class.javaPrimitiveType ?: it!!::class.java }
         val methodType = MethodType.methodType(Void.TYPE, args)
 
@@ -82,9 +97,14 @@ internal object ReflectionUtils {
     }
 
     @JvmStatic
-    fun invoke(methodName: String? = null, instance: Any, vararg arguments: Any?, returnType: Class<*>? = null, parameterCount: Int? = null) : Any?
-    {
-        val clazz = instance.javaClass
+    fun invoke(
+        methodName: String? = null,
+        instance: Any,
+        vararg arguments: Any?,
+        returnType: Class<*>? = null,
+        parameterCount: Int? = null
+    ): Any? {
+        instance.javaClass
         val args = arguments.map { it!!::class.javaPrimitiveType ?: it::class.java }
 
         var method = getMethod(methodName, instance.javaClass, returnType, parameterCount, args) ?: return null
@@ -92,7 +112,7 @@ internal object ReflectionUtils {
     }
 
     //Cache for field names to reduce reflection calls during UI Crawling
-    fun hasVariableOfName(name: String, instance: Any) : Boolean {
+    fun hasVariableOfName(name: String, instance: Any): Boolean {
         var clazz = instance.javaClass
         return fieldNameCache.getOrPut(clazz) {
             //Class has not been cached yet, save all method names to the cache
@@ -106,7 +126,7 @@ internal object ReflectionUtils {
     }
 
     //Cache for field types to reduce reflection calls during UI Crawling
-    fun hasVariableOfType(type: Class<*>, instance: Any) : Boolean {
+    fun hasVariableOfType(type: Class<*>, instance: Any): Boolean {
         var clazz = instance.javaClass
         return fieldTypesCache.getOrPut(clazz) {
             //Class has not been cached yet, save all method names to the cache
@@ -120,7 +140,7 @@ internal object ReflectionUtils {
     }
 
     //Cache for method names to reduce reflection calls during UI Crawling
-    fun hasMethodOfName(name: String, instance: Any) : Boolean {
+    fun hasMethodOfName(name: String, instance: Any): Boolean {
         var clazz = instance.javaClass
         return methodNameCache.getOrPut(clazz) {
             //Class has not been cached yet, save all method names to the cache
@@ -133,7 +153,13 @@ internal object ReflectionUtils {
         }.contains(name)
     }
 
-    fun getField(fieldName: String? = null, fieldClazz: Class<*>, fieldType: Class<*>? = null, recursionLimit: Int? = null, superclazz: Class<*>? = null) : ReflectedField? {
+    fun getField(
+        fieldName: String? = null,
+        fieldClazz: Class<*>,
+        fieldType: Class<*>? = null,
+        recursionLimit: Int? = null,
+        superclazz: Class<*>? = null
+    ): ReflectedField? {
 
         var clazz = fieldClazz
         if (superclazz != null) clazz = superclazz
@@ -165,7 +191,7 @@ internal object ReflectionUtils {
             if (targetField == null && recursionLimit != null && recursionLimit > 0) {
                 var superc = clazz.superclass
                 if (superc != null) {
-                    targetField = getField(fieldName, clazz, fieldType, recursionLimit-1, superc)
+                    targetField = getField(fieldName, clazz, fieldType, recursionLimit - 1, superc)
                 }
             }
 
@@ -179,7 +205,13 @@ internal object ReflectionUtils {
         }
     }
 
-    fun getMethod(methodName: String? = null, clazz: Class<*>, returnType: Class<*>?=null, parameterCount: Int?=null, parameters: List<Class<*>?>?) : ReflectedMethod? {
+    fun getMethod(
+        methodName: String? = null,
+        clazz: Class<*>,
+        returnType: Class<*>? = null,
+        parameterCount: Int? = null,
+        parameters: List<Class<*>?>?
+    ): ReflectedMethod? {
         val key = ReflectedMethodKey(clazz, methodName, parameterCount, returnType, parameters)
         return methodsCache.getOrPut(key) {
             var targetMethod: Any? = null

@@ -1,15 +1,16 @@
 package breakyourships.ui;
 
-import breakyourships.utils.ReflectionUtils;
 import breakyourships.utils.UIUtils;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
+import org.apache.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 
 public class DModPickerButton extends BaseCustomUIPanelPlugin {
+    public static Logger log = Global.getLogger(DModPickerButton.class);
     private final CustomPanelAPI mainPanel;
     private final ShipAPI ship;
 
@@ -26,17 +27,13 @@ public class DModPickerButton extends BaseCustomUIPanelPlugin {
     @Override
     public void buttonPressed(Object buttonId) {
         if (buttonId instanceof ShipAPI) {
-            try {
-                UIPanelAPI currentTab = (UIPanelAPI) ReflectionUtils.invoke("getCurrentTab", UIUtils.getCoreUI(), new Object[]{}, null, null);
-                UIPanelAPI refitPanel = (UIPanelAPI) ReflectionUtils.invoke("getRefitPanel", currentTab, new Object[]{}, null, null);
-                UIPanelAPI modsPanel = (UIPanelAPI) ReflectionUtils.invoke("getModDisplay", refitPanel, new Object[]{}, null, null);
-                UIPanelAPI designPanel = (UIPanelAPI) ReflectionUtils.invoke("getDesignDisplay", refitPanel, new Object[]{}, null, null);
-                UIPanelAPI shipPanel = (UIPanelAPI) ReflectionUtils.invoke("getShipDisplay", refitPanel, new Object[]{}, null, null);
-                UIComponentAPI component = new DModPickerPanel(this.ship, refitPanel, modsPanel, shipPanel).getMainPanel();
-                refitPanel.addComponent(component);
-            } catch (Exception e) {
-                System.out.println("Failed to show d-mod picker menu");
+            UIPanelAPI refitUI = UIUtils.getRefitUI();
+            if (refitUI == null) {
+                log.error("Failed to show d-mod picker menu");
+                return;
             }
+            UIComponentAPI component = new DModPickerPanel(this.ship, refitUI).getMainPanel();
+            refitUI.addComponent(component);
         }
     }
 

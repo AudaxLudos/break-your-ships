@@ -1,6 +1,7 @@
 package breakyourships.ui;
 
 import breakyourships.utils.ReflectionUtils;
+import breakyourships.utils.UIUtils;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -13,39 +14,51 @@ import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.coreui.refit.ooOO;
 import com.fs.starfarer.loading.specs.HullVariantSpec;
+import org.apache.log4j.Logger;
 import org.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
+import java.awt.event.MouseEvent;
 import java.util.List;
 
 public class DModPickerPanel extends BaseCustomUIPanelPlugin implements ooOO.o {
-    public static final float SCREEN_WIDTH = Global.getSettings().getScreenWidth();
-    public static final float SCREEN_HEIGHT = Global.getSettings().getScreenHeight();
-    private final CustomPanelAPI mainPanel;
+    public static Logger log = Global.getLogger(DModPickerPanel.class);
     private final ShipAPI ship;
     private final UIPanelAPI refitPanel;
     private final UIPanelAPI shipPanel;
-    private final UIPanelAPI shipStatsPanel;
-    private int numCaps = 0;
-    private int numVents = 0;
+    private CustomPanelAPI mainPanel;
+    private UIPanelAPI shipOpDisplay;
+    private UIPanelAPI shipStatsDisplay;
+    private int origNumCaps = 0;
+    private int origNumVents = 0;
 
-
-    public DModPickerPanel(ShipAPI ship, UIPanelAPI refitPanel, UIPanelAPI modsPanel, UIPanelAPI shipPanel) {
+    public DModPickerPanel(ShipAPI ship, UIPanelAPI refitPanel) {
         this.ship = ship;
         this.refitPanel = refitPanel;
-        this.shipPanel = shipPanel;
+        this.shipPanel = UIUtils.getShipDisplay();
+        if (this.shipPanel == null) {
+            log.error("Failed to get refit ship display");
+            return;
+        }
 
         float width = this.refitPanel.getWidth();
         float height = this.refitPanel.getHeight();
+        HullVariantSpec variant = (HullVariantSpec) ReflectionUtils.invoke("getCurrentVariant", this.shipPanel, new Object[]{}, null, null);
+        if (variant == null) {
+            log.error("Failed to get refit ship variant");
+            return;
+        }
+        this.origNumCaps = variant.getNumFluxCapacitors();
+        this.origNumVents = variant.getNumFluxVents();
 
         BackgroundPlugin bgPlugin = new BackgroundPlugin();
+        bgPlugin.setConsumeEvents(true);
         bgPlugin.setBackgroundColor(new Color(0, 0, 0, 210));
         this.mainPanel = Global.getSettings().createCustom(width, height, bgPlugin);
         TooltipMakerAPI mainElem = this.mainPanel.createUIElement(width, height, false);
 
         // D-mod picker display START
-        CustomPanelAPI tableHeaderPanel = this.mainPanel.createCustomPanel(702f, 20f, null);
+        CustomPanelAPI tableHeaderPanel = this.mainPanel.createCustomPanel(702f, 20f, this);
         TooltipMakerAPI tableHeaderCol1Elem = tableHeaderPanel.createUIElement(300f, 20f, false);
         tableHeaderCol1Elem.addAreaCheckbox("Hullmod", "sort_hullmod", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 300f, 20f, 0f);
         tableHeaderPanel.addUIElement(tableHeaderCol1Elem);
@@ -63,7 +76,7 @@ public class DModPickerPanel extends BaseCustomUIPanelPlugin implements ooOO.o {
         tableHeaderPanel.addUIElement(tableHeaderCol4Elem).rightOfTop(tableHeaderCol3Elem, 3f);
         mainElem.addCustom(tableHeaderPanel, 0f);
 
-        CustomPanelAPI tableBodyPanel = this.mainPanel.createCustomPanel(702f, 500f, null);
+        CustomPanelAPI tableBodyPanel = this.mainPanel.createCustomPanel(702f, 500f, this);
         TooltipMakerAPI tableBodyElem = tableBodyPanel.createUIElement(702f, 500f, true);
         for (HullModSpecAPI dMod : getModifiableDMods(ship.getVariant(), true)) {
             CustomPanelAPI rowPanel = tableBodyPanel.createCustomPanel(702f, 36f, null);
@@ -85,7 +98,7 @@ public class DModPickerPanel extends BaseCustomUIPanelPlugin implements ooOO.o {
             rowPanel.addUIElement(col2Elem);
 
             TooltipMakerAPI col3Elem = rowPanel.createUIElement(73f, 36f, false);
-            label = col3Elem.addPara(Misc.getWithDGS(dMod.getCostFor(ship.getHullSize())), Misc.getHighlightColor(), 0f);
+            label = col3Elem.addPara(Misc.getWithDGS(ship.getHullSpec().getPartsPerDmod()), Misc.getHighlightColor(), 0f);
             label.setAlignment(Alignment.MID);
             label.getPosition().setSize(73f, 36f);
             col3Elem.getPosition().rightOfTop(col2Elem, 0f);
@@ -104,56 +117,62 @@ public class DModPickerPanel extends BaseCustomUIPanelPlugin implements ooOO.o {
         mainElem.addCustom(tableBodyPanel, 3f);
         // D-mod picker display END
 
+        // Ship OP display Start
+        UIPanelAPI origShipOpPanel = UIUtils.getShipOpDisplay();
+        if (origShipOpPanel == null) {
+            return;
+        }
+        this.shipOpDisplay = (UIPanelAPI) ReflectionUtils.INSTANCE.instantiate(origShipOpPanel.getClass(), refitPanel);
+        if (this.shipOpDisplay == null) {
+            log.error("Failed to get refit ship ordinance points display");
+            return;
+        }
+        ReflectionUtils.invoke("syncWithVariant", this.shipOpDisplay, new Object[]{variant}, null, 1);
+        ReflectionUtils.invoke("syncWithVariant", this.shipOpDisplay, new Object[]{variant}, null, 1);
+        mainElem.addCustomDoNotSetPosition(this.shipOpDisplay).getPosition().rightOfTop(tableHeaderPanel, 15f);
+        // Ship OP display Start
+
         // Ship stats display START
-        HullVariantSpec variant = (HullVariantSpec) ReflectionUtils.invoke("getCurrentVariant", shipPanel, new Object[]{}, null, null);
-        this.numCaps = variant.getNumFluxCapacitors();
-        this.numVents = variant.getNumFluxVents();
-        this.shipStatsPanel = (UIPanelAPI) ReflectionUtils.INSTANCE.instantiate(modsPanel.getClass(), refitPanel);
-        ReflectionUtils.invoke("syncWithVariant", this.shipStatsPanel, new Object[]{variant}, null, 1);
-        ReflectionUtils.invoke("syncWithVariant", this.shipStatsPanel, new Object[]{variant}, null, 1);
+        UIPanelAPI origShipModsPanel = UIUtils.getShipStatsDisplay();
+        if (origShipModsPanel == null) {
+            log.error("Failed to get refit ship stats display");
+            return;
+        }
+        this.shipStatsDisplay = (UIPanelAPI) ReflectionUtils.INSTANCE.instantiate(origShipModsPanel.getClass(), refitPanel);
+        if (this.shipStatsDisplay == null) {
+            return;
+        }
+        ReflectionUtils.invoke("syncWithVariant", this.shipStatsDisplay, new Object[]{variant}, null, 1);
+        ReflectionUtils.invoke("syncWithVariant", this.shipStatsDisplay, new Object[]{variant}, null, 1);
         // Default reflection invoke call doesn't seem to work here
-        ReflectionUtils.INSTANCE.getMethod("setDelegate", ooOO.class, null, null, null).invoke(shipStatsPanel, this);
-        UIPanelAPI modsWidget = (UIPanelAPI) ReflectionUtils.invoke("getMods", this.shipStatsPanel, new Object[]{}, null, null);
+        ReflectionUtils.ReflectedMethod method = ReflectionUtils.INSTANCE.getMethod("setDelegate", ooOO.class, null, null, null);
+        if (method == null) {
+            log.error("Failed to set ship stats updater script");
+            return;
+        }
+        method.invoke(this.shipStatsDisplay, this);
+        UIPanelAPI modsWidget = (UIPanelAPI) ReflectionUtils.invoke("getMods", this.shipStatsDisplay, new Object[]{}, null, null);
+        if (modsWidget == null) {
+            log.error("Failed to get refit ship mods display");
+            return;
+        }
         modsWidget.setOpacity(0f); // Hide hullmods list and buttons
-        mainElem.addCustomDoNotSetPosition(this.shipStatsPanel).getPosition().inTR(-2f, 36f);
+        mainElem.addCustomDoNotSetPosition(this.shipStatsDisplay).getPosition().belowRight(this.shipOpDisplay, 3f);
         // Ship stats display END
 
-        this.mainPanel.addUIElement(mainElem).setXAlignOffset(-5f).setYAlignOffset(-3f);
-    }
-
-    @Override
-    public void renderBelow(float alphaMult) {
-        // float x = 0f;
-        // float y = 0f;
-        // float height = SCREEN_HEIGHT;
-        // float width = SCREEN_WIDTH;
-        // Color color = new Color(0, 0, 0, 255);
-        // GL11.glDisable(GL11.GL_TEXTURE_2D);
-        // GL11.glEnable(GL11.GL_BLEND);
-        // GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        //
-        // GL11.glColor4ub((byte) color.getRed(),
-        //         (byte) color.getGreen(),
-        //         (byte) color.getBlue(),
-        //         (byte) (color.getAlpha() * 0.5f));
-        //
-        // GL11.glBegin(GL11.GL_QUADS);
-        // {
-        //     GL11.glVertex2f(x, y);
-        //     GL11.glVertex2f(x, y + height);
-        //     GL11.glVertex2f(x + width, y + height);
-        //     GL11.glVertex2f(x + width, y);
-        // }
-        // GL11.glEnd();
+        this.mainPanel.addUIElement(mainElem).setXAlignOffset(-8f).setYAlignOffset(-3f);
     }
 
     @Override
     public void processInput(List<InputEventAPI> events) {
         for (InputEventAPI event : events) {
-            if (event.getEventValue() == Keyboard.KEY_ESCAPE) {
+            if (event.isMouseEvent() && event.getEventValue() == MouseEvent.BUTTON1) {
+                event.consume();
+                return;
+            }
+            if (event.isKeyboardEvent() && event.getEventValue() == Keyboard.KEY_ESCAPE) {
                 dismissUI();
             }
-            event.consume();
         }
     }
 
@@ -169,9 +188,11 @@ public class DModPickerPanel extends BaseCustomUIPanelPlugin implements ooOO.o {
 
     public void resetVariant() {
         HullVariantSpec hullVariantSpec = (HullVariantSpec) ReflectionUtils.invoke("getCurrentVariant", this.shipPanel, new Object[]{}, null, null);
-        hullVariantSpec.setNumFluxCapacitors(this.numCaps);
-        hullVariantSpec.setNumFluxVents(this.numVents);
-        syncUIWithVariant();
+        if (hullVariantSpec != null) {
+            hullVariantSpec.setNumFluxCapacitors(this.origNumCaps);
+            hullVariantSpec.setNumFluxVents(this.origNumVents);
+            syncUIWithVariant();
+        }
     }
 
     public CustomPanelAPI getMainPanel() {
@@ -186,8 +207,8 @@ public class DModPickerPanel extends BaseCustomUIPanelPlugin implements ooOO.o {
     public void syncUIWithVariant() {
         Object hullVariantSpec = ReflectionUtils.invoke("getCurrentVariant", this.shipPanel, new Object[]{}, null, null);
         ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
-        ReflectionUtils.invoke("syncWithVariant", this.refitPanel, new Object[]{hullVariantSpec}, null, 1);
-        ReflectionUtils.invoke("syncWithVariant", this.shipStatsPanel, new Object[]{hullVariantSpec}, null, 1);
+        ReflectionUtils.invoke("syncWithVariant", this.shipOpDisplay, new Object[]{hullVariantSpec}, null, 1);
+        ReflectionUtils.invoke("syncWithVariant", this.shipStatsDisplay, new Object[]{hullVariantSpec}, null, 1);
     }
 
     public List<HullModSpecAPI> getModifiableDMods(ShipVariantAPI variant, boolean canAddDestroyedMods) {
