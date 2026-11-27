@@ -28,13 +28,17 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
     private final UIPanelAPI coreUI;
     private final UIPanelAPI refitPanel;
     private final UIPanelAPI shipPanel;
+    private final List<String> dModsToRemove = new ArrayList<>();
+    private final List<String> dModsToAdd = new ArrayList<>();
+    private ButtonAPI repairAllBtn;
+    private ButtonAPI resetBtn;
+    private ButtonAPI confirmBtn;
+    private ButtonAPI cancelBtn;
     private CustomPanelAPI mainPanel;
     private UIPanelAPI shipOpDisplay;
     private UIPanelAPI shipStatsDisplay;
     private int origNumCaps = 0;
     private int origNumVents = 0;
-    private List<HullModSpecAPI> dModsToRemove = new ArrayList<>();
-    private List<HullModSpecAPI> dModsToAdd = new ArrayList<>();
 
     public DModPickerUI(ShipAPI ship, UIPanelAPI coreUI, UIPanelAPI refitPanel) {
         this.ship = ship;
@@ -127,20 +131,20 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
 
         TooltipMakerAPI infoButtonsElem = infoPanel.createUIElement(infoPanel.getWidth(), 25f, false);
         infoButtonsElem.setButtonFontOrbitron20();
-        ButtonAPI tempBtn1 = infoButtonsElem.addButton("Repair All", "action_repair_all", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
-        tempBtn1.setShortcut(Keyboard.KEY_R, false);
-        tempBtn1.getPosition().setXAlignOffset(2f);
-        ButtonAPI tempBtn2 = infoButtonsElem.addButton("Reset", "action_reset", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
-        tempBtn2.setShortcut(Keyboard.KEY_T, false);
-        tempBtn2.getPosition().rightOfTop(tempBtn1, 3f);
-        tempBtn2 = infoButtonsElem.addButton("Confirm", "action_confirm", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
-        tempBtn2.setShortcut(Keyboard.KEY_G, true);
-        tempBtn2.getPosition().belowRight(tempBtn1, 3f);
-        tempBtn1 = infoButtonsElem.addButton("Cancel", "action_cancel", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
-        tempBtn1.setShortcut(Keyboard.KEY_Q, true);
-        tempBtn1.getPosition().rightOfTop(tempBtn2, 3f);
+        this.repairAllBtn = infoButtonsElem.addButton("Repair All", "action_repair_all", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
+        this.repairAllBtn.setShortcut(Keyboard.KEY_R, false);
+        this.repairAllBtn.getPosition().setXAlignOffset(2f);
+        this.resetBtn = infoButtonsElem.addButton("Reset", "action_reset", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
+        this.resetBtn.setShortcut(Keyboard.KEY_T, false);
+        this.resetBtn.getPosition().rightOfTop(this.repairAllBtn, 3f);
+        this.confirmBtn = infoButtonsElem.addButton("Confirm", "action_confirm", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
+        this.confirmBtn.setShortcut(Keyboard.KEY_G, true);
+        this.confirmBtn.getPosition().belowRight(this.repairAllBtn, 3f);
+        this.cancelBtn = infoButtonsElem.addButton("Cancel", "action_cancel", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
+        this.cancelBtn.setShortcut(Keyboard.KEY_Q, true);
+        this.cancelBtn.getPosition().rightOfTop(this.confirmBtn, 3f);
         LabelAPI tempLabel = infoButtonsElem.addPara("Once confirmed, these changes will take effect immediately.", Misc.getGrayColor(), 0f);
-        tempLabel.getPosition().belowLeft(tempBtn2, 10f);
+        tempLabel.getPosition().belowLeft(this.confirmBtn, 10f);
         infoPanel.addUIElement(infoButtonsElem).inBMid(0f).setHeight(93f);
 
         this.shipStatsDisplay.addComponent(infoPanel).relativeTo2(modsWidget, 1f, 1f, -1f, -1f, -5f, 0f);
@@ -150,54 +154,8 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         // Ship stats display END
 
         this.mainPanel.addUIElement(mainElem);
-    }
 
-    @Override
-    public void processInput(List<InputEventAPI> events) {
-        for (InputEventAPI event : events) {
-            if (event.isMouseEvent() && event.getEventValue() == MouseEvent.BUTTON1) {
-                event.consume();
-                return;
-            }
-            if (event.isKeyboardEvent() && event.getEventValue() == Keyboard.KEY_ESCAPE) {
-                dismissUI();
-            }
-        }
-    }
-
-    @Override
-    public void buttonPressed(Object buttonId) {
-        syncUIWithVariant();
-    }
-
-    public void dismissUI() {
-        resetVariant();
-        this.coreUI.removeComponent(this.mainPanel);
-    }
-
-    public void resetVariant() {
-        HullVariantSpec hullVariantSpec = (HullVariantSpec) ReflectionUtils.invoke("getCurrentVariant", this.shipPanel, new Object[]{}, null, null);
-        if (hullVariantSpec != null) {
-            hullVariantSpec.setNumFluxCapacitors(this.origNumCaps);
-            hullVariantSpec.setNumFluxVents(this.origNumVents);
-            syncUIWithVariant();
-        }
-    }
-
-    public CustomPanelAPI getMainPanel() {
-        return this.mainPanel;
-    }
-
-    @Override
-    public void notifyRefitVariantChanged() {
-        syncUIWithVariant();
-    }
-
-    public void syncUIWithVariant() {
-        Object hullVariantSpec = ReflectionUtils.invoke("getCurrentVariant", this.shipPanel, new Object[]{}, null, null);
-        ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
-        ReflectionUtils.invoke("syncWithVariant", this.shipOpDisplay, new Object[]{hullVariantSpec}, null, 1);
-        ReflectionUtils.invoke("syncWithVariant", this.shipStatsDisplay, new Object[]{hullVariantSpec}, null, 1);
+        updateInfoAndButtons();
     }
 
     public static List<HullModSpecAPI> getModifiableDMods(ShipVariantAPI variant, boolean canAddDestroyedMods) {
@@ -222,5 +180,129 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         }
 
         return modifiableDMods;
+    }
+
+    @Override
+    public void processInput(List<InputEventAPI> events) {
+        for (InputEventAPI event : events) {
+            if (event.isMouseEvent() && event.getEventValue() == MouseEvent.BUTTON1) {
+                event.consume();
+                return;
+            }
+            if (event.isKeyboardEvent() && event.getEventValue() == Keyboard.KEY_ESCAPE) {
+                resetVariant();
+                dismissUI();
+            }
+        }
+    }
+
+    @Override
+    public void buttonPressed(Object buttonId) {
+        ShipVariantAPI variant = this.ship.getVariant();
+
+        if (buttonId instanceof HullModSpecAPI hullModSpec) {
+            String hullmodId = hullModSpec.getId();
+            DModManager.setDHull(variant);
+            if (variant.hasHullMod(hullmodId) && !this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {
+                DModManager.removeDMod(variant, hullmodId);
+                this.dModsToRemove.add(hullmodId);
+            } else if (!variant.hasHullMod(hullmodId) && this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {
+                variant.removeSuppressedMod(hullmodId);
+                variant.addPermaMod(hullmodId);
+                this.dModsToRemove.remove(hullmodId);
+            } else if (variant.hasHullMod(hullmodId) && this.dModsToAdd.contains(hullmodId) && !this.dModsToRemove.contains(hullmodId)) {
+                DModManager.removeDMod(variant, hullmodId);
+                this.dModsToAdd.remove(hullmodId);
+            } else if (!variant.hasHullMod(hullmodId) && !this.dModsToAdd.contains(hullmodId) && !this.dModsToRemove.contains(hullmodId)) {
+                variant.removeSuppressedMod(hullmodId);
+                variant.addPermaMod(hullmodId);
+                this.dModsToAdd.add(hullmodId);
+            }
+        } else if (buttonId == "action_repair_all") {
+            DModManager.setDHull(variant);
+            if (!this.dModsToAdd.isEmpty()) {
+                for (String hullmodId : this.dModsToAdd) {
+                    DModManager.removeDMod(variant, hullmodId);
+                }
+                this.dModsToAdd.clear();
+            }
+            for (String hullmodId : variant.getHullMods()) {
+                HullModSpecAPI hullModSpec = Global.getSettings().getHullModSpec(hullmodId);
+                if (hullModSpec.hasTag(Tags.HULLMOD_DMOD)) {
+                    this.dModsToRemove.add(hullModSpec.getId());
+                }
+            }
+            for (String hullmodId : this.dModsToRemove) {
+                DModManager.removeDMod(variant, hullmodId);
+            }
+        } else if (buttonId == "action_reset") {
+            DModManager.setDHull(variant);
+            for (String hullmodId : this.dModsToRemove) {
+                variant.removeSuppressedMod(hullmodId);
+                variant.addPermaMod(hullmodId);
+            }
+            this.dModsToRemove.clear();
+            for (String hullmodId : this.dModsToAdd) {
+                DModManager.removeDMod(variant, hullmodId);
+            }
+            this.dModsToAdd.clear();
+            resetVariant();
+        } else if (buttonId == "action_confirm") {
+            ReflectionUtils.invoke("saveCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+            dismissUI();
+        } else if (buttonId == "action_cancel") {
+            resetVariant();
+            dismissUI();
+        }
+
+        syncUIWithVariant();
+        updateInfoAndButtons();
+    }
+
+    public void updateInfoAndButtons() {
+        ShipVariantAPI variant = this.ship.getVariant();
+        this.repairAllBtn.setEnabled(DModManager.getNumDMods(variant) > 0);
+        this.confirmBtn.setEnabled(!this.dModsToRemove.isEmpty() || !this.dModsToAdd.isEmpty());
+        this.resetBtn.setEnabled(!this.dModsToRemove.isEmpty() || !this.dModsToAdd.isEmpty() || this.origNumCaps != variant.getNumFluxCapacitors() || this.origNumVents != variant.getNumFluxVents());
+    }
+
+    public void dismissUI() {
+        this.dModsToRemove.clear();
+        this.dModsToAdd.clear();
+        this.coreUI.removeComponent(this.mainPanel);
+    }
+
+    public void resetVariant() {
+        ShipVariantAPI variant = this.ship.getVariant();
+        DModManager.setDHull(variant);
+        for (String hullmodId : this.dModsToRemove) {
+            variant.removeSuppressedMod(hullmodId);
+            variant.addPermaMod(hullmodId);
+        }
+        this.dModsToRemove.clear();
+        for (String hullmodId : this.dModsToAdd) {
+            DModManager.removeDMod(variant, hullmodId);
+        }
+        this.dModsToAdd.clear();
+        variant.setNumFluxCapacitors(this.origNumCaps);
+        variant.setNumFluxVents(this.origNumVents);
+        syncUIWithVariant();
+    }
+
+    public CustomPanelAPI getMainPanel() {
+        return this.mainPanel;
+    }
+
+    @Override
+    public void notifyRefitVariantChanged() {
+        syncUIWithVariant();
+        updateInfoAndButtons();
+    }
+
+    public void syncUIWithVariant() {
+        ShipVariantAPI variant = this.ship.getVariant();
+        ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+        ReflectionUtils.invoke("syncWithVariant", this.shipOpDisplay, new Object[]{variant}, null, 1);
+        ReflectionUtils.invoke("syncWithVariant", this.shipStatsDisplay, new Object[]{variant}, null, 1);
     }
 }
