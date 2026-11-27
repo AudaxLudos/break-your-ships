@@ -98,4 +98,54 @@ public class UIUtils {
         }
         GL11.glEnd();
     }
+
+    public static void renderBorder(
+        float x, float y, float width, float height,
+        float thickness, Color color, float alphaMult,
+        boolean drawTop, boolean drawBottom,
+        boolean drawLeft, boolean drawRight) {
+
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+        GL11.glColor4f(
+                color.getRed() / 255f,
+                color.getGreen() / 255f,
+                color.getBlue() / 255f,
+                (color.getAlpha() / 255f) * alphaMult
+        );
+
+        GL11.glLineWidth(thickness);
+
+        float offset = thickness / 2f;
+
+        GL11.glBegin(GL11.GL_LINES);
+        {
+            // Top
+            if (drawTop) {
+                GL11.glVertex2f(x + offset, y + height - offset);
+                GL11.glVertex2f(x + width - offset, y + height - offset);
+            }
+
+            // Bottom
+            if (drawBottom) {
+                GL11.glVertex2f(x + offset, y + offset);
+                GL11.glVertex2f(x + width - offset, y + offset);
+            }
+
+            // Left
+            if (drawLeft) {
+                GL11.glVertex2f(x + offset, y + offset);
+                GL11.glVertex2f(x + offset, y + height - offset);
+            }
+
+            // Right
+            if (drawRight) {
+                GL11.glVertex2f(x + width - offset, y + offset);
+                GL11.glVertex2f(x + width - offset, y + height - offset);
+            }
+        }
+        GL11.glEnd();
+    }
 }
