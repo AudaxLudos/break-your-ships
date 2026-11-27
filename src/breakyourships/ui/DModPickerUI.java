@@ -102,6 +102,47 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
             return;
         }
         modsWidget.setOpacity(0f); // Hide hullmods list and buttons
+        // D-mod actions info START
+        CustomPanelAPI infoPanel = this.mainPanel.createCustomPanel(this.shipOpDisplay.getWidth() - 29f, this.shipStatsDisplay.getHeight() + 17f, this);
+        TooltipMakerAPI infoRow1Elem = infoPanel.createUIElement(infoPanel.getWidth(), 42f, false);
+        UIComponentAPI test = infoRow1Elem.addLabelledValue("D-mods Removed", Misc.getWithDGS(0), Misc.getBasePlayerColor(), Misc.getHighlightColor(), infoRow1Elem.getWidthSoFar(), 0f);
+        test.getPosition().setWidth(infoPanel.getWidth() / 2f);
+        UIComponentAPI test2 = infoRow1Elem.addLabelledValue("Parts Used", Misc.getWithDGS(0), Misc.getBasePlayerColor(), Misc.getHighlightColor(), infoRow1Elem.getWidthSoFar(), 0f);
+        test2.getPosition().setWidth(infoPanel.getWidth() / 2f);
+        test2.getPosition().rightOfTop(test, 0f);
+        infoPanel.addUIElement(infoRow1Elem).inTMid(0f).setHeight(42f);
+        TooltipMakerAPI infoRow2Elem = infoPanel.createUIElement(infoPanel.getWidth(), 42f, false);
+        test = infoRow2Elem.addLabelledValue("D-mods Added", Misc.getWithDGS(0), Misc.getBasePlayerColor(), Misc.getHighlightColor(), infoRow2Elem.getWidthSoFar(), 0f);
+        test.getPosition().setWidth(infoPanel.getWidth() / 2f);
+        test2 = infoRow2Elem.addLabelledValue("CR Lost", Misc.getWithDGS(0), Misc.getBasePlayerColor(), Misc.getHighlightColor(), infoRow2Elem.getWidthSoFar(), 0f);
+        test2.getPosition().setWidth(infoPanel.getWidth() / 2f);
+        test2.getPosition().rightOfTop(test, 0f);
+        infoPanel.addUIElement(infoRow2Elem).belowMid(infoRow1Elem, 10f).setHeight(42f);
+        TooltipMakerAPI infoRow3Elem = infoPanel.createUIElement(infoPanel.getWidth(), 200f, false);
+        infoRow3Elem.addLabelledValue("Domain-grade parts remaining", Misc.getWithDGS(0), Misc.getBasePlayerColor(), Misc.getHighlightColor(), infoRow3Elem.getWidthSoFar(), 0f);
+        infoPanel.addUIElement(infoRow3Elem).belowMid(infoRow2Elem, 10f).setHeight(42f);
+
+        TooltipMakerAPI infoButtonsElem = infoPanel.createUIElement(infoPanel.getWidth(), 25f, false);
+        infoButtonsElem.setButtonFontOrbitron20();
+        ButtonAPI tempBtn1 = infoButtonsElem.addButton("Repair All", "action_repair_all", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
+        tempBtn1.setShortcut(Keyboard.KEY_R, false);
+        tempBtn1.getPosition().setXAlignOffset(2f);
+        ButtonAPI tempBtn2 = infoButtonsElem.addButton("Reset", "action_reset", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
+        tempBtn2.setShortcut(Keyboard.KEY_T, false);
+        tempBtn2.getPosition().rightOfTop(tempBtn1, 3f);
+        tempBtn2 = infoButtonsElem.addButton("Confirm", "action_confirm", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
+        tempBtn2.setShortcut(Keyboard.KEY_G, true);
+        tempBtn2.getPosition().belowRight(tempBtn1, 3f);
+        tempBtn1 = infoButtonsElem.addButton("Cancel", "action_cancel", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 146f, 25f, 0f);
+        tempBtn1.setShortcut(Keyboard.KEY_Q, true);
+        tempBtn1.getPosition().rightOfTop(tempBtn2, 3f);
+        LabelAPI tempLabel = infoButtonsElem.addPara("Once confirmed, these changes will take effect immediately.", Misc.getGrayColor(), 0f);
+        tempLabel.getPosition().belowLeft(tempBtn2, 10f);
+        infoPanel.addUIElement(infoButtonsElem).inBMid(0f).setHeight(93f);
+
+        this.shipStatsDisplay.addComponent(infoPanel).relativeTo2(modsWidget, 1f, 1f, -1f, -1f, -5f, 0f);
+        // D-mod costs data END
+
         mainElem.addCustomDoNotSetPosition(this.shipStatsDisplay).getPosition().belowRight(this.shipOpDisplay, 3f);
         // Ship stats display END
 
