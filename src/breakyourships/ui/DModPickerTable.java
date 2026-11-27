@@ -72,9 +72,14 @@ public class DModPickerTable {
             rowPanel.addUIElement(col3Elem);
 
             TooltipMakerAPI col4Elem = rowPanel.createUIElement(120f, 36f, false);
-            label = col4Elem.addPara("---", Misc.getHighlightColor(), 0f);
-            label.setAlignment(Alignment.MID);
-            label.getPosition().setSize(120f, 36f);
+            String spritePath = "graphics/ui/buttons/lock20.png";
+            Color color = Misc.getHighlightColor();
+            if (!this.ship.getVariant().hasHullMod(dMod.getId())) {
+                color = Misc.getStoryOptionColor();
+            }
+            ImagePlugin imgPlugin = new ImagePlugin(spritePath, color);
+            CustomPanelAPI imagePanel = rowPanel.createCustomPanel(120f, 36f, imgPlugin);
+            col4Elem.addCustom(imagePanel, 0f);
             col4Elem.getPosition().rightOfTop(col3Elem, 0f);
             rowPanel.addUIElement(col4Elem);
 

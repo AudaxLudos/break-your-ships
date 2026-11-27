@@ -19,6 +19,7 @@ import org.lwjgl.input.Keyboard;
 
 import java.awt.*;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
@@ -32,6 +33,8 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
     private UIPanelAPI shipStatsDisplay;
     private int origNumCaps = 0;
     private int origNumVents = 0;
+    private List<HullModSpecAPI> dModsToRemove = new ArrayList<>();
+    private List<HullModSpecAPI> dModsToAdd = new ArrayList<>();
 
     public DModPickerUI(ShipAPI ship, UIPanelAPI coreUI, UIPanelAPI refitPanel) {
         this.ship = ship;
