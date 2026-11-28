@@ -99,11 +99,7 @@ public class UIUtils {
         GL11.glEnd();
     }
 
-    public static void renderBorder(
-        float x, float y, float width, float height,
-        float thickness, Color color, float alphaMult,
-        boolean drawTop, boolean drawBottom,
-        boolean drawLeft, boolean drawRight) {
+    public static void renderBorder(float x, float y, float width, float height, float thickness, Color color, float alphaMult, boolean drawTop, boolean drawBottom, boolean drawLeft, boolean drawRight) {
 
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);

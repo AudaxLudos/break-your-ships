@@ -1,21 +1,33 @@
 package breakyourships.ui;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.campaign.CustomUIPanelPlugin;
+import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.impl.campaign.DModManager;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.*;
+import java.util.List;
 
 public class DModPickerTable {
+    private final float width;
+    private final float height;
     private final ShipAPI ship;
+    private final DModPickerUI dModPickerUI;
     private final CustomPanelAPI mainPanel;
-    private final TooltipMakerAPI mainElem;
+    private final CustomPanelAPI tableBodyPanel;
+    private TooltipMakerAPI tableBodyElem;
 
-    public DModPickerTable(float width, float height, ShipAPI ship, CustomUIPanelPlugin plugin) {
+    public DModPickerTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
+        this.width = width;
+        this.height = height;
         this.ship = ship;
+        this.dModPickerUI = dModPickerUI;
         BackgroundPlugin bgPlugin = new BackgroundPlugin();
         bgPlugin.setFullscreen(false);
         bgPlugin.setHasBackground(false);
@@ -23,9 +35,9 @@ public class DModPickerTable {
         bgPlugin.setDrawTopBorder(false);
         bgPlugin.setBorderColor(Misc.getDarkPlayerColor());
         this.mainPanel = Global.getSettings().createCustom(width, height, bgPlugin);
-        this.mainElem = this.mainPanel.createUIElement(width, height, false);
+        TooltipMakerAPI mainElem = this.mainPanel.createUIElement(width, height, false);
 
-        CustomPanelAPI tableHeaderPanel = this.mainPanel.createCustomPanel(width, 20f, plugin);
+        CustomPanelAPI tableHeaderPanel = this.mainPanel.createCustomPanel(width, 20f, dModPickerUI);
         TooltipMakerAPI tableHeaderCol1Elem = tableHeaderPanel.createUIElement(300f, 20f, false);
         tableHeaderCol1Elem.addAreaCheckbox("Hullmod", "sort_hullmod", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 300f, 20f, 0f);
         tableHeaderPanel.addUIElement(tableHeaderCol1Elem);
@@ -41,19 +53,89 @@ public class DModPickerTable {
         TooltipMakerAPI tableHeaderCol4Elem = tableHeaderPanel.createUIElement(120f, 20f, false);
         tableHeaderCol4Elem.addAreaCheckbox("Status", "sort_status", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 120f, 20f, 0f);
         tableHeaderPanel.addUIElement(tableHeaderCol4Elem).rightOfTop(tableHeaderCol3Elem, 3f);
-        this.mainElem.addCustom(tableHeaderPanel, 0f).getPosition().setXAlignOffset(-5f);
+        mainElem.addCustom(tableHeaderPanel, 0f).getPosition().setXAlignOffset(-5f);
 
-        CustomPanelAPI tableBodyPanel = this.mainPanel.createCustomPanel(width, height - 20f - 3f, null);
-        TooltipMakerAPI tableBodyElem = tableBodyPanel.createUIElement(width, height - 20f - 3f, true);
-        for (HullModSpecAPI dMod : DModPickerUI.getModifiableDMods(ship.getVariant(), true)) {
-            CustomPanelAPI rowPanel = tableBodyPanel.createCustomPanel(width, 36f, plugin);
-            TooltipMakerAPI rowButtonElem = rowPanel.createUIElement(width, 36f, false);
-            rowButtonElem.addButton("", dMod, new Color(0, 195, 255, 190), new Color(0, 0, 0, 255), Alignment.MID, CutStyle.NONE, width, 36f, 0f);
+        this.tableBodyPanel = this.mainPanel.createCustomPanel(width, height - 20f - 3f, null);
+        createTableUI();
+        mainElem.addCustom(this.tableBodyPanel, 3f);
+
+        this.mainPanel.addUIElement(mainElem);
+    }
+
+    public void createTableUI() {
+        List<String> dModsToRemove = this.dModPickerUI.getDModsToRemove();
+        List<String> dModsToAdd = this.dModPickerUI.getDModsToAdd();
+        ShipVariantAPI variant = this.ship.getVariant();
+        boolean auto = Misc.isAutomated(variant);
+        boolean civ = variant.getHullSpec().getHints().contains(ShipHullSpecAPI.ShipTypeHints.CIVILIAN);
+        boolean phase = variant.getHullSpec().isPhase();
+        boolean peakTime = variant.getHullSpec().getNoCRLossTime() < 10000;
+        boolean shields = variant.getHullSpec().getDefenseType() == ShieldAPI.ShieldType.FRONT || variant.getHullSpec().getDefenseType() == ShieldAPI.ShieldType.OMNI;
+
+        this.tableBodyElem = this.tableBodyPanel.createUIElement(this.width, this.height - 20f - 3f, true);
+        for (HullModSpecAPI dMod : DModPickerUI.getAllDMods()) {
+            String spritePath = "graphics/ui/buttons/lock20.png";
+            Color color = Misc.getHighlightColor();
+            if (dMod.hasTag(Tags.HULLMOD_FIGHTER_BAY_DAMAGE) && variant.getHullSpec().getFighterBays() <= 0) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (dMod.hasTag(Tags.HULLMOD_DAMAGE_PHASE) && !variant.getHullSpec().isPhase()) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (dMod.hasTag(Tags.HULLMOD_DAMAGE_PHASE) && !variant.isCarrier()) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (dMod.hasTag(Tags.HULLMOD_DAMAGE_STRUCT) && DModManager.getNumDMods(variant, Tags.HULLMOD_DAMAGE_STRUCT) > 0 && !dModsToAdd.contains(dMod.getId()) && !variant.hasHullMod(dMod.getId())) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (!peakTime && dMod.hasTag(Tags.HULLMOD_PEAK_TIME)) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (phase && dMod.hasTag(Tags.HULLMOD_NOT_PHASE)) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (auto && dMod.hasTag(Tags.HULLMOD_NOT_AUTO)) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (civ && dMod.hasTag(Tags.HULLMOD_NOT_CIV)) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (!civ && dMod.hasTag(Tags.HULLMOD_CIV_ONLY)) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (!shields && dMod.hasTag(Tags.HULLMOD_REQ_SHIELDS)) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            if (dModsToRemove.contains(dMod.getId())) {
+                spritePath = "graphics/ui/buttons/unlocked20.png";
+                color = Misc.getGrayColor();
+            }
+            if (dModsToAdd.contains(dMod.getId())) {
+                color = Misc.getBasePlayerColor();
+            }
+            if (DModManager.getNumDMods(variant) >= DModManager.MAX_DMODS_FROM_COMBAT && !variant.hasHullMod(dMod.getId())) {
+                color = Misc.getNegativeHighlightColor();
+            }
+            int partsTotal = DModPickerUI.getAvailableParts();
+            int partsUsed = dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod();
+            int partsRemaining = partsTotal - partsUsed;
+            if (partsRemaining - variant.getHullSpec().getPartsPerDmod() <= 0 && !dModsToRemove.contains(dMod.getId())) {
+                color = Misc.getNegativeHighlightColor();
+            }
+
+            CustomPanelAPI rowPanel = this.tableBodyPanel.createCustomPanel(this.width, 36f, this.dModPickerUI);
+            TooltipMakerAPI rowButtonElem = rowPanel.createUIElement(this.width, 36f, false);
+            ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, new Color(0, 255, 255, 255), new Color(0, 0, 0, 0), Alignment.MID, CutStyle.NONE, this.width, 36f, 0f);
+            if (color == Misc.getNegativeHighlightColor()) {
+                tempBtn.highlight();
+                tempBtn.setHighlightBrightness(0.8f);
+                tempBtn.setEnabled(false);
+            }
             rowPanel.addUIElement(rowButtonElem);
 
             TooltipMakerAPI col1Elem = rowPanel.createUIElement(300f, 36f, false);
             TooltipMakerAPI colName = col1Elem.beginImageWithText(dMod.getSpriteName(), 32f);
-            colName.addPara(dMod.getDisplayName(), Misc.getHighlightColor(), 0f);
+            colName.addPara(dMod.getDisplayName(), color, 0f);
             col1Elem.addImageWithText(2f).getPosition().setXAlignOffset(7f);
             rowPanel.addUIElement(col1Elem);
 
@@ -65,30 +147,29 @@ public class DModPickerTable {
             rowPanel.addUIElement(col2Elem);
 
             TooltipMakerAPI col3Elem = rowPanel.createUIElement(73f, 36f, false);
-            label = col3Elem.addPara(Misc.getWithDGS(ship.getHullSpec().getPartsPerDmod()), Misc.getHighlightColor(), 0f);
+            label = col3Elem.addPara(Misc.getWithDGS(this.ship.getHullSpec().getPartsPerDmod()), Misc.getHighlightColor(), 0f);
             label.setAlignment(Alignment.MID);
             label.getPosition().setSize(73f, 36f);
             col3Elem.getPosition().rightOfTop(col2Elem, 0f);
             rowPanel.addUIElement(col3Elem);
 
             TooltipMakerAPI col4Elem = rowPanel.createUIElement(120f, 36f, false);
-            String spritePath = "graphics/ui/buttons/lock20.png";
-            Color color = Misc.getHighlightColor();
-            if (!this.ship.getVariant().hasHullMod(dMod.getId())) {
-                color = Misc.getStoryOptionColor();
-            }
             ImagePlugin imgPlugin = new ImagePlugin(spritePath, color);
             CustomPanelAPI imagePanel = rowPanel.createCustomPanel(120f, 36f, imgPlugin);
             col4Elem.addCustom(imagePanel, 0f);
             col4Elem.getPosition().rightOfTop(col3Elem, 0f);
             rowPanel.addUIElement(col4Elem);
 
-            tableBodyElem.addCustom(rowPanel, 0f);
+            this.tableBodyElem.addCustom(rowPanel, 0f);
         }
-        tableBodyPanel.addUIElement(tableBodyElem).inMid();
-        this.mainElem.addCustom(tableBodyPanel, 3f);
+        this.tableBodyPanel.addUIElement(this.tableBodyElem).inMid();
+    }
 
-        this.mainPanel.addUIElement(this.mainElem);
+    public void recreateTableUI() {
+        this.tableBodyPanel.getPosition().setSuspendRecompute(true);
+        this.tableBodyPanel.removeComponent(this.tableBodyElem.getExternalScroller());
+        createTableUI();
+        this.tableBodyPanel.getPosition().setSuspendRecompute(false);
     }
 
     public CustomPanelAPI getMainPanel() {
