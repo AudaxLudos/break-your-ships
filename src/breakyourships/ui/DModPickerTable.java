@@ -1,5 +1,9 @@
 package breakyourships.ui;
 
+import breakyourships.ui.plugins.BackgroundPlugin;
+import breakyourships.ui.plugins.ImagePlugin;
+import breakyourships.ui.tooltips.DModStatusTooltipCreator;
+import breakyourships.ui.tooltips.StringTooltipCreator;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -39,19 +43,23 @@ public class DModPickerTable {
 
         CustomPanelAPI tableHeaderPanel = this.mainPanel.createCustomPanel(width, 20f, dModPickerUI);
         TooltipMakerAPI tableHeaderCol1Elem = tableHeaderPanel.createUIElement(300f, 20f, false);
-        tableHeaderCol1Elem.addAreaCheckbox("Hullmod", "sort_hullmod", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 300f, 20f, 0f);
+        ButtonAPI tempBtn = tableHeaderCol1Elem.addAreaCheckbox("Hullmod", "sort_hullmod", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 300f, 20f, 0f);
+        tableHeaderCol1Elem.addTooltipTo(new StringTooltipCreator("The name of the hullmod."), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol1Elem);
 
         TooltipMakerAPI tableHeaderCol2Elem = tableHeaderPanel.createUIElement(200f, 20f, false);
-        tableHeaderCol2Elem.addAreaCheckbox("Design type", "sort_design_type", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 200f, 20f, 0f);
+        tempBtn = tableHeaderCol2Elem.addAreaCheckbox("Design type", "sort_design_type", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 200f, 20f, 0f);
+        tableHeaderCol2Elem.addTooltipTo(new StringTooltipCreator("The originator of the design (such as a corporation or a faction), or, for more common designs, its general classification."), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol2Elem).rightOfTop(tableHeaderCol1Elem, 3f);
 
         TooltipMakerAPI tableHeaderCol3Elem = tableHeaderPanel.createUIElement(73f, 20f, false);
-        tableHeaderCol3Elem.addAreaCheckbox("Parts", "sort_parts", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 73f, 20f, 0f);
+        tempBtn = tableHeaderCol3Elem.addAreaCheckbox("Parts", "sort_parts", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 73f, 20f, 0f);
+        tableHeaderCol3Elem.addTooltipTo(new StringTooltipCreator("The number of parts required to remove the d-mod from the current ship."), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol3Elem).rightOfTop(tableHeaderCol2Elem, 3f);
 
         TooltipMakerAPI tableHeaderCol4Elem = tableHeaderPanel.createUIElement(120f, 20f, false);
-        tableHeaderCol4Elem.addAreaCheckbox("Status", "sort_status", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 120f, 20f, 0f);
+        tempBtn = tableHeaderCol4Elem.addAreaCheckbox("Status", "sort_status", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 120f, 20f, 0f);
+        tableHeaderCol4Elem.addTooltipTo(new DModStatusTooltipCreator(), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol4Elem).rightOfTop(tableHeaderCol3Elem, 3f);
         mainElem.addCustom(tableHeaderPanel, 0f).getPosition().setXAlignOffset(-5f);
 
@@ -76,13 +84,24 @@ public class DModPickerTable {
         for (HullModSpecAPI dMod : DModPickerUI.getAllDMods()) {
             String spritePath = "graphics/ui/buttons/lock20.png";
             Color color = Misc.getHighlightColor();
+            if (dModsToRemove.contains(dMod.getId())) {
+                spritePath = "graphics/ui/buttons/unlocked20.png";
+                color = Misc.getGrayColor();
+            }
+            if (dModsToAdd.contains(dMod.getId())) {
+                color = Misc.getBasePlayerColor();
+            }
+            if (!variant.hasHullMod(dMod.getId()) && !dModsToRemove.contains(dMod.getId()) && !dModsToAdd.contains(dMod.getId())) {
+                spritePath = "graphics/ui/buttons/unlocked20.png";
+                color = Misc.getBasePlayerColor();
+            }
             if (dMod.hasTag(Tags.HULLMOD_FIGHTER_BAY_DAMAGE) && variant.getHullSpec().getFighterBays() <= 0) {
                 color = Misc.getNegativeHighlightColor();
             }
             if (dMod.hasTag(Tags.HULLMOD_DAMAGE_PHASE) && !variant.getHullSpec().isPhase()) {
                 color = Misc.getNegativeHighlightColor();
             }
-            if (dMod.hasTag(Tags.HULLMOD_DAMAGE_PHASE) && !variant.isCarrier()) {
+            if (dMod.hasTag(Tags.HULLMOD_CARRIER_ALWAYS) && !variant.isCarrier()) {
                 color = Misc.getNegativeHighlightColor();
             }
             if (dMod.hasTag(Tags.HULLMOD_DAMAGE_STRUCT) && DModManager.getNumDMods(variant, Tags.HULLMOD_DAMAGE_STRUCT) > 0 && !dModsToAdd.contains(dMod.getId()) && !variant.hasHullMod(dMod.getId())) {
@@ -105,13 +124,6 @@ public class DModPickerTable {
             }
             if (!shields && dMod.hasTag(Tags.HULLMOD_REQ_SHIELDS)) {
                 color = Misc.getNegativeHighlightColor();
-            }
-            if (dModsToRemove.contains(dMod.getId())) {
-                spritePath = "graphics/ui/buttons/unlocked20.png";
-                color = Misc.getGrayColor();
-            }
-            if (dModsToAdd.contains(dMod.getId())) {
-                color = Misc.getBasePlayerColor();
             }
             if (DModManager.getNumDMods(variant) >= DModManager.MAX_DMODS_FROM_COMBAT && !variant.hasHullMod(dMod.getId())) {
                 color = Misc.getNegativeHighlightColor();

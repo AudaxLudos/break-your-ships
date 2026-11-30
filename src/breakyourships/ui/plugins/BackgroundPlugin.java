@@ -1,4 +1,4 @@
-package breakyourships.ui;
+package breakyourships.ui.plugins;
 
 import breakyourships.utils.UIUtils;
 import com.fs.starfarer.api.Global;

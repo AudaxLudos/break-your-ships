@@ -1,4 +1,4 @@
-package breakyourships.ui;
+package breakyourships.ui.plugins;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
@@ -24,10 +24,16 @@ public class ImagePlugin extends BaseCustomUIPanelPlugin {
 
     @Override
     public void render(float alphaMult) {
+        float x = this.position.getX();
+        float y = this.position.getY();
         float centerX = this.position.getCenterX();
         float centerY = this.position.getCenterY();
+
+        // UIUtils.renderQuad(x, y, this.position.getWidth(), this.position.getHeight(), Color.MAGENTA, 1f);
+
+
         SpriteAPI sprite = Global.getSettings().getSprite(this.spritePath);
         sprite.setColor(this.color);
-        sprite.render(centerX, centerY - sprite.getHeight() / 2f);
+        sprite.renderAtCenter(centerX, centerY);
     }
 }

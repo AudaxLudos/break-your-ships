@@ -87,7 +87,7 @@ internal object ReflectionUtils {
     }
 
     fun instantiate(clazz: Class<*>, vararg arguments: Any?): Any? {
-        val args = arguments.map { it!!::class.javaPrimitiveType ?: it!!::class.java }
+        val args = arguments.map { it!!::class.javaPrimitiveType ?: it::class.java }
         val methodType = MethodType.methodType(Void.TYPE, args)
 
         val constructorHandle = MethodHandles.lookup().findConstructor(clazz, methodType)
@@ -107,16 +107,16 @@ internal object ReflectionUtils {
         instance.javaClass
         val args = arguments.map { it!!::class.javaPrimitiveType ?: it::class.java }
 
-        var method = getMethod(methodName, instance.javaClass, returnType, parameterCount, args) ?: return null
+        val method = getMethod(methodName, instance.javaClass, returnType, parameterCount, args) ?: return null
         return method.invoke(instance, *arguments)
     }
 
     //Cache for field names to reduce reflection calls during UI Crawling
     fun hasVariableOfName(name: String, instance: Any): Boolean {
-        var clazz = instance.javaClass
+        val clazz = instance.javaClass
         return fieldNameCache.getOrPut(clazz) {
             //Class has not been cached yet, save all method names to the cache
-            var set = HashSet<String>()
+            val set = HashSet<String>()
             val instancesOfFields: Array<out Any> = instance.javaClass.declaredFields as Array<out Any>
             for (field in instancesOfFields) {
                 set.add(getFieldNameHandle.invoke(field) as String)
@@ -127,10 +127,10 @@ internal object ReflectionUtils {
 
     //Cache for field types to reduce reflection calls during UI Crawling
     fun hasVariableOfType(type: Class<*>, instance: Any): Boolean {
-        var clazz = instance.javaClass
+        val clazz = instance.javaClass
         return fieldTypesCache.getOrPut(clazz) {
             //Class has not been cached yet, save all method names to the cache
-            var set = HashSet<Class<*>>()
+            val set = HashSet<Class<*>>()
             val instancesOfFields: Array<out Any> = instance.javaClass.declaredFields as Array<out Any>
             for (field in instancesOfFields) {
                 set.add(getFieldTypeHandle.invoke(field) as Class<*>)
@@ -141,10 +141,10 @@ internal object ReflectionUtils {
 
     //Cache for method names to reduce reflection calls during UI Crawling
     fun hasMethodOfName(name: String, instance: Any): Boolean {
-        var clazz = instance.javaClass
+        val clazz = instance.javaClass
         return methodNameCache.getOrPut(clazz) {
             //Class has not been cached yet, save all method names to the cache
-            var set = HashSet<String>()
+            val set = HashSet<String>()
             val instancesOfMethods: Array<out Any> = instance.javaClass.getDeclaredMethods() as Array<out Any>
             for (method in instancesOfMethods) {
                 set.add(getMethodNameHandle.invoke(method) as String)
@@ -171,17 +171,17 @@ internal object ReflectionUtils {
         return fieldsCache.getOrPut(key) {
             var targetField: Any? = null
 
-            var fields = (clazz.fields + clazz.declaredFields) as Array<out Any>
+            val fields = (clazz.fields + clazz.declaredFields) as Array<out Any>
 
             for (field in fields) {
 
                 if (fieldName != null) {
-                    var name = getFieldNameHandle.invoke(field)
+                    val name = getFieldNameHandle.invoke(field)
                     if (name != fieldName) continue
                 }
 
                 if (fieldType != null) {
-                    var type = getFieldTypeHandle.invoke(field)
+                    val type = getFieldTypeHandle.invoke(field)
                     if (type != fieldType) continue
                 }
 
@@ -189,7 +189,7 @@ internal object ReflectionUtils {
             }
 
             if (targetField == null && recursionLimit != null && recursionLimit > 0) {
-                var superc = clazz.superclass
+                val superc = clazz.superclass
                 if (superc != null) {
                     targetField = getField(fieldName, clazz, fieldType, recursionLimit - 1, superc)
                 }
@@ -216,16 +216,16 @@ internal object ReflectionUtils {
         return methodsCache.getOrPut(key) {
             var targetMethod: Any? = null
 
-            var methods = ((clazz.methods + clazz.declaredMethods)).toSet() as Set<Any>
+            val methods = ((clazz.methods + clazz.declaredMethods)).toSet() as Set<Any>
             for (method in methods.toSet()) {
 
                 if (methodName != null) {
-                    var name = getMethodNameHandle.invoke(method)
+                    val name = getMethodNameHandle.invoke(method)
                     if (name != methodName) continue
                 }
 
                 if (parameters?.isNotEmpty() == true || parameterCount != null) {
-                    var methodParams = getMethodParametersHandle.invoke(method) as Array<Class<*>>
+                    val methodParams = getMethodParametersHandle.invoke(method) as Array<*>
 
                     //Skip if parameters do not match
                     if (parameters?.isNotEmpty() == true) {
@@ -239,7 +239,7 @@ internal object ReflectionUtils {
                 }
 
                 if (returnType != null) {
-                    var type = getMethodReturnTypeHandle.invoke(method)
+                    val type = getMethodReturnTypeHandle.invoke(method)
                     if (type != returnType) continue
                 }
 
@@ -253,7 +253,7 @@ internal object ReflectionUtils {
                 return null
             }
 
-            var method = ReflectedMethod(targetMethod)
+            val method = ReflectedMethod(targetMethod)
             //Returns the method
             method
         }
@@ -261,7 +261,7 @@ internal object ReflectionUtils {
 
     //Useful for some classes with just one field
     fun getFirstDeclaredField(instanceToGetFrom: Any): Any? {
-        var field: Any? = instanceToGetFrom.javaClass.declaredFields[0]
+        val field: Any? = instanceToGetFrom.javaClass.declaredFields[0]
         setFieldAccessibleHandle.invoke(field, true)
         return getFieldHandle.invoke(field, instanceToGetFrom)
     }
