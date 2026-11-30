@@ -138,9 +138,12 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         if (playerFleet != null) {
             partsTotal += playerFleet.getCargo().getCommodityQuantity(Commodities.PARTS);
         }
-        SectorEntityToken marketEntity = Global.getSector().getCampaignUI().getCurrentInteractionDialog().getInteractionTarget();
-        if (marketEntity instanceof MarketAPI market) {
-            partsTotal += Misc.getStorage(market).getCargo().getCommodityQuantity(Commodities.PARTS);
+        InteractionDialogAPI dialog = Global.getSector().getCampaignUI().getCurrentInteractionDialog();
+        if (dialog != null) {
+            SectorEntityToken marketEntity = Global.getSector().getCampaignUI().getCurrentInteractionDialog().getInteractionTarget();
+            if (marketEntity instanceof MarketAPI market) {
+                partsTotal += Misc.getStorage(market).getCargo().getCommodityQuantity(Commodities.PARTS);
+            }
         }
         return Math.round(partsTotal);
     }
