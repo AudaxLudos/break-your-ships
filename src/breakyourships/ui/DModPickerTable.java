@@ -131,7 +131,7 @@ public class DModPickerTable {
             int partsTotal = DModPickerUI.getAvailableParts();
             int partsUsed = dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod();
             int partsRemaining = partsTotal - partsUsed;
-            if (partsRemaining - variant.getHullSpec().getPartsPerDmod() <= 0 && !dModsToRemove.contains(dMod.getId())) {
+            if (partsRemaining - variant.getHullSpec().getPartsPerDmod() < 0 && !dModsToRemove.contains(dMod.getId()) && !dModsToAdd.contains(dMod.getId()) && variant.hasHullMod(dMod.getId())) {
                 color = Misc.getNegativeHighlightColor();
             }
 
