@@ -3,6 +3,7 @@ package breakyourships.ui;
 import breakyourships.ui.plugins.BackgroundPlugin;
 import breakyourships.ui.plugins.ImagePlugin;
 import breakyourships.ui.tooltips.DModStatusTooltipCreator;
+import breakyourships.ui.tooltips.DModTooltip;
 import breakyourships.ui.tooltips.StringTooltipCreator;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShieldAPI;
@@ -143,6 +144,7 @@ public class DModPickerTable {
                 tempBtn.setHighlightBrightness(0.8f);
                 tempBtn.setEnabled(false);
             }
+            rowButtonElem.addTooltipTo(new DModTooltip(dMod, this.ship), tempBtn, TooltipMakerAPI.TooltipLocation.RIGHT);
             rowPanel.addUIElement(rowButtonElem);
 
             TooltipMakerAPI col1Elem = rowPanel.createUIElement(300f, 36f, false);
