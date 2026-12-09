@@ -225,6 +225,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
 
         syncUIWithVariant();
         this.infoWidget.recreateUI();
+        this.dModPickerTable.updateScrollerOffsetCache();
         this.dModPickerTable.recreateTableUI();
     }
 

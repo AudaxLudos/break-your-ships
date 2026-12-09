@@ -27,6 +27,7 @@ public class DModPickerTable {
     private final CustomPanelAPI mainPanel;
     private final CustomPanelAPI tableBodyPanel;
     private TooltipMakerAPI tableBodyElem;
+    private float scrollerOffsetCache = 0f;
 
     public DModPickerTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
         this.width = width;
@@ -176,6 +177,8 @@ public class DModPickerTable {
             this.tableBodyElem.addCustom(rowPanel, 0f);
         }
         this.tableBodyPanel.addUIElement(this.tableBodyElem).inMid();
+
+        this.tableBodyElem.getExternalScroller().setYOffset(this.scrollerOffsetCache);
     }
 
     public void recreateTableUI() {
@@ -183,6 +186,10 @@ public class DModPickerTable {
         this.tableBodyPanel.removeComponent(this.tableBodyElem.getExternalScroller());
         createTableUI();
         this.tableBodyPanel.getPosition().setSuspendRecompute(false);
+    }
+
+    public void updateScrollerOffsetCache() {
+        this.scrollerOffsetCache = this.tableBodyElem.getExternalScroller().getYOffset();
     }
 
     public CustomPanelAPI getMainPanel() {
