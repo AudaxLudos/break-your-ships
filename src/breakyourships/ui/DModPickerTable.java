@@ -87,7 +87,6 @@ public class DModPickerTable {
             Color color = Misc.getHighlightColor();
             if (dModsToRemove.contains(dMod.getId())) {
                 spritePath = "graphics/ui/buttons/unlocked20.png";
-                color = Misc.getGrayColor();
             }
             if (dModsToAdd.contains(dMod.getId())) {
                 color = Misc.getBasePlayerColor();
