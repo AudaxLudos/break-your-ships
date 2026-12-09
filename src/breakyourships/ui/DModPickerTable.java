@@ -3,7 +3,7 @@ package breakyourships.ui;
 import breakyourships.ui.plugins.BackgroundPlugin;
 import breakyourships.ui.plugins.ImagePlugin;
 import breakyourships.ui.tooltips.DModStatusTooltipCreator;
-import breakyourships.ui.tooltips.DModTooltip;
+import breakyourships.ui.tooltips.DModTooltipCreator;
 import breakyourships.ui.tooltips.StringTooltipCreator;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShieldAPI;
@@ -27,7 +27,7 @@ public class DModPickerTable {
     private final CustomPanelAPI mainPanel;
     private final CustomPanelAPI tableBodyPanel;
     private TooltipMakerAPI tableBodyElem;
-    private float scrollerOffsetCache = 0f;
+    private float lastYScrollerOffset = 0f;
 
     public DModPickerTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
         this.width = width;
@@ -39,6 +39,7 @@ public class DModPickerTable {
         bgPlugin.setHasBackground(false);
         bgPlugin.setHasBorder(true);
         bgPlugin.setDrawTopBorder(false);
+        bgPlugin.setDrawRightBorder(false);
         bgPlugin.setBorderColor(Misc.getDarkPlayerColor());
         this.mainPanel = Global.getSettings().createCustom(width, height, bgPlugin);
         TooltipMakerAPI mainElem = this.mainPanel.createUIElement(width, height, false);
@@ -136,22 +137,22 @@ public class DModPickerTable {
                 color = Misc.getNegativeHighlightColor();
             }
 
-            CustomPanelAPI rowPanel = this.tableBodyPanel.createCustomPanel(this.width, 36f, this.dModPickerUI);
-            TooltipMakerAPI rowButtonElem = rowPanel.createUIElement(this.width, 36f, false);
-            ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, new Color(0, 255, 255, 255), new Color(0, 0, 0, 0), Alignment.MID, CutStyle.NONE, this.width, 36f, 0f);
+            CustomPanelAPI rowPanel = this.tableBodyPanel.createCustomPanel(this.width - 8f, 36f, this.dModPickerUI);
+            TooltipMakerAPI rowButtonElem = rowPanel.createUIElement(this.width - 8f, 36f, false);
+            ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, Misc.getDarkPlayerColor(), new Color(0, 0, 0, 0), Alignment.MID, CutStyle.NONE, this.width - 8f, 36f, 0f);
             if (color == Misc.getNegativeHighlightColor()) {
                 tempBtn.highlight();
                 tempBtn.setHighlightBrightness(0.8f);
                 tempBtn.setEnabled(false);
             }
-            rowButtonElem.addTooltipTo(new DModTooltip(dMod, this.ship), tempBtn, TooltipMakerAPI.TooltipLocation.RIGHT);
-            rowPanel.addUIElement(rowButtonElem);
+            rowButtonElem.addTooltipTo(new DModTooltipCreator(dMod, this.ship), tempBtn, TooltipMakerAPI.TooltipLocation.RIGHT);
+            rowPanel.addUIElement(rowButtonElem).setXAlignOffset(-1f);
 
             TooltipMakerAPI col1Elem = rowPanel.createUIElement(300f, 36f, false);
             TooltipMakerAPI colName = col1Elem.beginImageWithText(dMod.getSpriteName(), 32f);
             colName.addPara(dMod.getDisplayName(), color, 0f);
-            col1Elem.addImageWithText(2f).getPosition().setXAlignOffset(7f);
-            rowPanel.addUIElement(col1Elem);
+            col1Elem.addImageWithText(0f);
+            rowPanel.addUIElement(col1Elem).setXAlignOffset(1f).setYAlignOffset(-2f);
 
             TooltipMakerAPI col2Elem = rowPanel.createUIElement(200f, 36f, false);
             LabelAPI label = col2Elem.addPara("---", Misc.getGrayColor(), 0f);
@@ -176,9 +177,10 @@ public class DModPickerTable {
 
             this.tableBodyElem.addCustom(rowPanel, 0f);
         }
-        this.tableBodyPanel.addUIElement(this.tableBodyElem).inMid();
+        this.tableBodyPanel.addUIElement(this.tableBodyElem);
 
-        this.tableBodyElem.getExternalScroller().setYOffset(this.scrollerOffsetCache);
+        this.tableBodyElem.getExternalScroller().getPosition().setWidth(this.width + 5f);
+        this.tableBodyElem.getExternalScroller().setYOffset(this.lastYScrollerOffset);
     }
 
     public void recreateTableUI() {
@@ -188,8 +190,8 @@ public class DModPickerTable {
         this.tableBodyPanel.getPosition().setSuspendRecompute(false);
     }
 
-    public void updateScrollerOffsetCache() {
-        this.scrollerOffsetCache = this.tableBodyElem.getExternalScroller().getYOffset();
+    public void updateLastYScrollerOffset() {
+        this.lastYScrollerOffset = this.tableBodyElem.getExternalScroller().getYOffset();
     }
 
     public CustomPanelAPI getMainPanel() {

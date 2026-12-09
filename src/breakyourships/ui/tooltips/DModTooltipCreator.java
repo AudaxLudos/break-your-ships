@@ -9,11 +9,11 @@ import com.fs.starfarer.api.util.Misc;
 
 import java.util.Objects;
 
-public class DModTooltip extends BaseTooltipCreator {
+public class DModTooltipCreator extends BaseTooltipCreator {
     private final HullModSpecAPI dModSpec;
     private final ShipAPI ship;
 
-    public DModTooltip(HullModSpecAPI dModSpec, ShipAPI ship) {
+    public DModTooltipCreator(HullModSpecAPI dModSpec, ShipAPI ship) {
         this.dModSpec = dModSpec;
         this.ship = ship;
     }

@@ -40,7 +40,6 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
         }
     }
 
-
     @Override
     public void coreUIDismissed() {
         this.insideRefitScreen = false;

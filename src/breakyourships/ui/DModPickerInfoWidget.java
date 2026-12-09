@@ -1,5 +1,6 @@
 package breakyourships.ui;
 
+import breakyourships.ui.tooltips.StringTooltipCreator;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
@@ -37,22 +38,28 @@ public class DModPickerInfoWidget {
 
         this.mainRow1Elem = this.mainPanel.createUIElement(this.width, 42f, false);
         UIComponentAPI tempComp1 = this.mainRow1Elem.addLabelledValue("D-mods Removed", Misc.getWithDGS(dModsToRemoveCount), Misc.getBasePlayerColor(), Misc.getHighlightColor(), this.width / 2f, 0f);
+        this.mainRow1Elem.addTooltipTo(new StringTooltipCreator("The number of d-mods selected to be removed.", 400f), tempComp1, TooltipMakerAPI.TooltipLocation.LEFT);
         UIComponentAPI tempComp2 = this.mainRow1Elem.addLabelledValue("Parts Used", Misc.getWithDGS(partsUsed), Misc.getBasePlayerColor(), Misc.getHighlightColor(), this.width / 2f, 0f);
+        this.mainRow1Elem.addTooltipTo(new StringTooltipCreator("Amount of Domain-grade parts that will be used to remove the selected d-mods.", 400f), tempComp2, TooltipMakerAPI.TooltipLocation.LEFT);
         tempComp2.getPosition().rightOfTop(tempComp1, 0f);
         this.mainPanel.addUIElement(this.mainRow1Elem).inTMid(0f).setHeight(42f);
 
         this.mainRow2Elem = this.mainPanel.createUIElement(this.width, 42f, false);
         tempComp1 = this.mainRow2Elem.addLabelledValue("D-mods Added", Misc.getWithDGS(dModsToAddCount), Misc.getBasePlayerColor(), Misc.getHighlightColor(), this.width / 2f, 0f);
+        this.mainRow2Elem.addTooltipTo(new StringTooltipCreator("The number of d-mods selected to be added.", 400f), tempComp1, TooltipMakerAPI.TooltipLocation.LEFT);
         tempComp2 = this.mainRow2Elem.addLabelledValue("CR Lost", Misc.getWithDGS(dModsToAddCount * 20f), Misc.getBasePlayerColor(), Misc.getHighlightColor(), this.width / 2f, 0f);
+        this.mainRow1Elem.addTooltipTo(new StringTooltipCreator("Amount of combat-readiness lost due to the affects of adding new d-mods.", 400f), tempComp2, TooltipMakerAPI.TooltipLocation.LEFT);
         tempComp2.getPosition().rightOfTop(tempComp1, 0f);
         this.mainPanel.addUIElement(this.mainRow2Elem).belowMid(this.mainRow1Elem, 10f).setHeight(42f);
 
         this.mainRow3Elem = this.mainPanel.createUIElement(this.mainPanel.getWidth(), 42f, false);
-        this.mainRow3Elem.addLabelledValue("Domain-grade parts remaining", Misc.getWithDGS(partsRemaining), Misc.getBasePlayerColor(), Misc.getHighlightColor(), this.width, 0f);
+        tempComp1 = this.mainRow3Elem.addLabelledValue("Domain-grade parts remaining", Misc.getWithDGS(partsRemaining), Misc.getBasePlayerColor(), Misc.getHighlightColor(), this.width, 0f);
+        this.mainRow1Elem.addTooltipTo(new StringTooltipCreator("Domain-grade parts available in your fleet's cargo and in local storage.", 400f), tempComp1, TooltipMakerAPI.TooltipLocation.LEFT);
         this.mainPanel.addUIElement(this.mainRow3Elem).belowMid(this.mainRow2Elem, 10f);
 
         this.mainRow4Elem = this.mainPanel.createUIElement(this.mainPanel.getWidth(), 42f, false);
-        this.mainRow4Elem.addLabelledValue("Max d-mods", DModManager.getNumDMods(variant) + " / " + DModManager.MAX_DMODS_FROM_COMBAT, Misc.getBasePlayerColor(), Misc.getHighlightColor(), this.width, 0f);
+        tempComp1 = this.mainRow4Elem.addLabelledValue("Max d-mods", DModManager.getNumDMods(variant) + " / " + DModManager.MAX_DMODS_FROM_COMBAT, Misc.getBasePlayerColor(), Misc.getHighlightColor(), this.width, 0f);
+        this.mainRow1Elem.addTooltipTo(new StringTooltipCreator("Max d-mods that can exist on a ship.", 400f), tempComp1, TooltipMakerAPI.TooltipLocation.LEFT);
         this.mainPanel.addUIElement(this.mainRow4Elem).belowMid(this.mainRow3Elem, 10f);
 
         this.mainRow5Elem = this.mainPanel.createUIElement(this.width, 0f, false);

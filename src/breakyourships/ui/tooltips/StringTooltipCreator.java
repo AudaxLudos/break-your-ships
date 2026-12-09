@@ -5,14 +5,20 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 public class StringTooltipCreator extends BaseTooltipCreator {
     private final String text;
+    private float width = 300f;
 
     public StringTooltipCreator(String text) {
         this.text = text;
     }
 
+    public StringTooltipCreator(String text, float width) {
+        this.text = text;
+        this.width = width;
+    }
+
     @Override
     public float getTooltipWidth(Object tooltipParam) {
-        return 300f;
+        return this.width;
     }
 
     @Override
