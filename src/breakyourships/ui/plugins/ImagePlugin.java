@@ -11,9 +11,18 @@ public class ImagePlugin extends BaseCustomUIPanelPlugin {
     private final String spritePath;
     private final Color color;
     private PositionAPI position;
+    private Float spriteWidth;
+    private Float spriteHeight;
 
     public ImagePlugin(String spritePath, Color color) {
         this.spritePath = spritePath;
+        this.color = color;
+    }
+
+    public ImagePlugin(String spritePath, float spriteWidth, float spriteHeight, Color color) {
+        this.spritePath = spritePath;
+        this.spriteWidth = spriteWidth;
+        this.spriteHeight = spriteHeight;
         this.color = color;
     }
 
@@ -31,8 +40,13 @@ public class ImagePlugin extends BaseCustomUIPanelPlugin {
 
         // UIUtils.renderQuad(x, y, this.position.getWidth(), this.position.getHeight(), Color.MAGENTA, 1f);
 
-
         SpriteAPI sprite = Global.getSettings().getSprite(this.spritePath);
+        if (this.spriteWidth != null) {
+            sprite.setWidth(this.spriteWidth);
+        }
+        if (this.spriteHeight != null) {
+            sprite.setHeight(this.spriteHeight);
+        }
         sprite.setColor(this.color);
         sprite.renderAtCenter(centerX, centerY);
     }

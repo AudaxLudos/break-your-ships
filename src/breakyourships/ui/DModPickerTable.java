@@ -47,6 +47,10 @@ public class DModPickerTable {
         CustomPanelAPI tableHeaderPanel = this.mainPanel.createCustomPanel(width, 20f, dModPickerUI);
         TooltipMakerAPI tableHeaderCol1Elem = tableHeaderPanel.createUIElement(300f, 20f, false);
         ButtonAPI tempBtn = tableHeaderCol1Elem.addAreaCheckbox("Hullmod", "sort_hullmod", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 300f, 20f, 0f);
+        CustomPanelAPI tempSortIcon = this.mainPanel.createCustomPanel(20f, 20f, new ImagePlugin("graphics/ui/buttons/arrow_down2.png", 15f, 15f, Misc.getBasePlayerColor()));
+        UIComponentAPI tempComp = tableHeaderCol1Elem.addCustomDoNotSetPosition(tempSortIcon);
+        tempComp.getPosition().overlap2(tempBtn.getPosition());
+        tempComp.getPosition().inRMid(-2f);
         tableHeaderCol1Elem.addTooltipTo(new StringTooltipCreator("The name of the hullmod."), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol1Elem);
 
@@ -62,8 +66,13 @@ public class DModPickerTable {
 
         TooltipMakerAPI tableHeaderCol4Elem = tableHeaderPanel.createUIElement(120f, 20f, false);
         tempBtn = tableHeaderCol4Elem.addAreaCheckbox("Status", "sort_status", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 120f, 20f, 0f);
+        tempSortIcon = this.mainPanel.createCustomPanel(20f, 20f, new ImagePlugin("graphics/ui/buttons/arrow_down2.png", 15f, 15f, Misc.getBasePlayerColor()));
+        tempComp = tableHeaderCol4Elem.addCustomDoNotSetPosition(tempSortIcon);
+        tempComp.getPosition().overlap2(tempBtn.getPosition());
+        tempComp.getPosition().inRMid(-2f);
         tableHeaderCol4Elem.addTooltipTo(new DModStatusTooltipCreator(), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol4Elem).rightOfTop(tableHeaderCol3Elem, 3f);
+
         mainElem.addCustom(tableHeaderPanel, 0f).getPosition().setXAlignOffset(-5f);
 
         this.tableBodyPanel = this.mainPanel.createCustomPanel(width, height - 20f - 3f, null);
