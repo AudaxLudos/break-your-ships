@@ -9,7 +9,9 @@ import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.impl.campaign.DModManager;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
@@ -169,22 +171,26 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         ShipVariantAPI variant = this.ship.getVariant();
 
         if (buttonId instanceof HullModSpecAPI hullModSpec) {
-            String hullmodId = hullModSpec.getId();
-            DModManager.setDHull(variant);
-            if (variant.hasHullMod(hullmodId) && !this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {
-                DModManager.removeDMod(variant, hullmodId);
-                this.dModsToRemove.add(hullmodId);
-            } else if (!variant.hasHullMod(hullmodId) && this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {
-                variant.removeSuppressedMod(hullmodId);
-                variant.addPermaMod(hullmodId);
-                this.dModsToRemove.remove(hullmodId);
-            } else if (variant.hasHullMod(hullmodId) && this.dModsToAdd.contains(hullmodId) && !this.dModsToRemove.contains(hullmodId)) {
-                DModManager.removeDMod(variant, hullmodId);
-                this.dModsToAdd.remove(hullmodId);
-            } else if (!variant.hasHullMod(hullmodId) && !this.dModsToAdd.contains(hullmodId) && !this.dModsToRemove.contains(hullmodId)) {
-                variant.removeSuppressedMod(hullmodId);
-                variant.addPermaMod(hullmodId);
-                this.dModsToAdd.add(hullmodId);
+            if (getDModCannotAddReason(hullModSpec) == null) {
+                String hullmodId = hullModSpec.getId();
+                DModManager.setDHull(variant);
+                if (variant.hasHullMod(hullmodId) && !this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {
+                    DModManager.removeDMod(variant, hullmodId);
+                    this.dModsToRemove.add(hullmodId);
+                } else if (!variant.hasHullMod(hullmodId) && this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {
+                    variant.removeSuppressedMod(hullmodId);
+                    variant.addPermaMod(hullmodId);
+                    this.dModsToRemove.remove(hullmodId);
+                } else if (variant.hasHullMod(hullmodId) && this.dModsToAdd.contains(hullmodId) && !this.dModsToRemove.contains(hullmodId)) {
+                    DModManager.removeDMod(variant, hullmodId);
+                    this.dModsToAdd.remove(hullmodId);
+                } else if (!variant.hasHullMod(hullmodId) && !this.dModsToAdd.contains(hullmodId) && !this.dModsToRemove.contains(hullmodId)) {
+                    variant.removeSuppressedMod(hullmodId);
+                    variant.addPermaMod(hullmodId);
+                    this.dModsToAdd.add(hullmodId);
+                }
+            } else {
+                Global.getSector().getCampaignUI().getMessageDisplay().addMessage(getDModCannotAddReason(hullModSpec), Misc.getNegativeHighlightColor());
             }
         } else if (buttonId == "action_repair_all") {
             DModManager.setDHull(variant);
@@ -227,6 +233,56 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         this.infoWidget.recreateUI();
         this.dModPickerTable.updateLastYScrollerOffset();
         this.dModPickerTable.recreateTableUI();
+    }
+
+    public String getDModCannotAddReason(HullModSpecAPI dMod) {
+        ShipVariantAPI variant = this.ship.getVariant();
+        boolean auto = Misc.isAutomated(variant);
+        boolean civ = variant.getHullSpec().getHints().contains(ShipHullSpecAPI.ShipTypeHints.CIVILIAN);
+        boolean phase = variant.getHullSpec().isPhase();
+        boolean peakTime = variant.getHullSpec().getNoCRLossTime() < 10000;
+        boolean shields = variant.getHullSpec().getDefenseType() == ShieldAPI.ShieldType.FRONT || variant.getHullSpec().getDefenseType() == ShieldAPI.ShieldType.OMNI;
+        int partsTotal = DModPickerUI.getAvailableParts();
+        int partsUsed = this.dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod();
+        int partsRemaining = partsTotal - partsUsed - variant.getHullSpec().getPartsPerDmod();
+
+        if (DModManager.getNumDMods(variant) >= DModManager.MAX_DMODS_FROM_COMBAT && !variant.hasHullMod(dMod.getId())) {
+            return "Maximum amount of d-mods reached";
+        }
+        if (partsRemaining < 0 && variant.hasHullMod(dMod.getId())) {
+            return "Not enough domain-grade parts";
+        }
+        if (dMod.hasTag(Tags.HULLMOD_FIGHTER_BAY_DAMAGE) && variant.getHullSpec().getFighterBays() <= 0) {
+            return "Can only be added on ships with fighter bays";
+        }
+        if (dMod.hasTag(Tags.HULLMOD_DAMAGE_PHASE) && !variant.getHullSpec().isPhase()) {
+            return "Can only be added on phase ships";
+        }
+        if (dMod.hasTag(Tags.HULLMOD_CARRIER_ALWAYS) && !variant.isCarrier()) {
+            return "Ship is not a carrier";
+        }
+        if (dMod.hasTag(Tags.HULLMOD_DAMAGE_STRUCT) && DModManager.getNumDMods(variant, Tags.HULLMOD_DAMAGE_STRUCT) > 0 && !this.dModsToAdd.contains(dMod.getId()) && !variant.hasHullMod(dMod.getId())) {
+            return "Ship already has structural damage";
+        }
+        if (!peakTime && dMod.hasTag(Tags.HULLMOD_PEAK_TIME)) {
+            return "Cannot be added on phase ships";
+        }
+        if (phase && dMod.hasTag(Tags.HULLMOD_NOT_PHASE)) {
+            return "Cannot be added on phase ships";
+        }
+        if (auto && dMod.hasTag(Tags.HULLMOD_NOT_AUTO)) {
+            return "Cannot be added on automated ships";
+        }
+        if (civ && dMod.hasTag(Tags.HULLMOD_NOT_CIV)) {
+            return "Ship is not a civilian ship";
+        }
+        if (!civ && dMod.hasTag(Tags.HULLMOD_CIV_ONLY)) {
+            return "Can only be added on civilian ships";
+        }
+        if (!shields && dMod.hasTag(Tags.HULLMOD_REQ_SHIELDS)) {
+            return "Can only be added on ships with shields";
+        }
+        return null;
     }
 
     public void dismissUI() {

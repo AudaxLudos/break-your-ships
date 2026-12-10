@@ -5,13 +5,10 @@ import breakyourships.ui.plugins.ImagePlugin;
 import breakyourships.ui.tooltips.DModStatusTooltipCreator;
 import breakyourships.ui.tooltips.DModTooltipCreator;
 import breakyourships.ui.tooltips.StringTooltipCreator;
+import breakyourships.utils.ReflectionUtils;
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
-import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
-import com.fs.starfarer.api.impl.campaign.DModManager;
-import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
@@ -46,6 +43,7 @@ public class DModPickerTable {
 
         CustomPanelAPI tableHeaderPanel = this.mainPanel.createCustomPanel(width, 20f, dModPickerUI);
         TooltipMakerAPI tableHeaderCol1Elem = tableHeaderPanel.createUIElement(300f, 20f, false);
+        tableHeaderCol1Elem.setAreaCheckboxFont("graphics/fonts/orbitron12condensed.fnt");
         ButtonAPI tempBtn = tableHeaderCol1Elem.addAreaCheckbox("Hullmod", "sort_hullmod", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 300f, 20f, 0f);
         CustomPanelAPI tempSortIcon = this.mainPanel.createCustomPanel(20f, 20f, new ImagePlugin("graphics/ui/buttons/arrow_down2.png", 15f, 15f, Misc.getBasePlayerColor()));
         UIComponentAPI tempComp = tableHeaderCol1Elem.addCustomDoNotSetPosition(tempSortIcon);
@@ -55,16 +53,55 @@ public class DModPickerTable {
         tableHeaderPanel.addUIElement(tableHeaderCol1Elem);
 
         TooltipMakerAPI tableHeaderCol2Elem = tableHeaderPanel.createUIElement(200f, 20f, false);
+        tableHeaderCol2Elem.setAreaCheckboxFont("graphics/fonts/orbitron12condensed.fnt");
         tempBtn = tableHeaderCol2Elem.addAreaCheckbox("Design type", "sort_design_type", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 200f, 20f, 0f);
+        if (ReflectionUtils.INSTANCE.hasMethodOfName("getAreaCheckboxButtonPanel", tempBtn)) {
+            Object areaCheckboxPanel = ReflectionUtils.invoke("getAreaCheckboxButtonPanel", tempBtn, new Object[]{}, null, null);
+            if (areaCheckboxPanel != null) {
+                if (ReflectionUtils.INSTANCE.hasMethodOfName("setBgOverride", areaCheckboxPanel)) {
+                    ReflectionUtils.invoke("setBgOverride", areaCheckboxPanel, new Object[]{new Color(0, 0, 0, 0)}, null, null);
+                }
+                if (ReflectionUtils.INSTANCE.hasMethodOfName("setGlowOverride", areaCheckboxPanel)) {
+                    ReflectionUtils.invoke("setGlowOverride", areaCheckboxPanel, new Object[]{new Color(0, 0, 0, 0)}, null, null);
+                }
+                if (ReflectionUtils.INSTANCE.hasMethodOfName("getTitle", areaCheckboxPanel)) {
+                    LabelAPI testLabel = (LabelAPI) ReflectionUtils.invoke("getTitle", areaCheckboxPanel, new Object[]{}, null, null);
+                    if (testLabel != null) {
+                        testLabel.getPosition().setSize(200f, 20f);
+                        testLabel.setHighlightOnMouseover(true);
+                    }
+                }
+            }
+        }
         tableHeaderCol2Elem.addTooltipTo(new StringTooltipCreator("The originator of the design (such as a corporation or a faction), or, for more common designs, its general classification."), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol2Elem).rightOfTop(tableHeaderCol1Elem, 3f);
 
         TooltipMakerAPI tableHeaderCol3Elem = tableHeaderPanel.createUIElement(73f, 20f, false);
+        tableHeaderCol3Elem.setAreaCheckboxFont("graphics/fonts/orbitron12condensed.fnt");
         tempBtn = tableHeaderCol3Elem.addAreaCheckbox("Parts", "sort_parts", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 73f, 20f, 0f);
+        if (ReflectionUtils.INSTANCE.hasMethodOfName("getAreaCheckboxButtonPanel", tempBtn)) {
+            Object areaCheckboxPanel = ReflectionUtils.invoke("getAreaCheckboxButtonPanel", tempBtn, new Object[]{}, null, null);
+            if (areaCheckboxPanel != null) {
+                if (ReflectionUtils.INSTANCE.hasMethodOfName("setBgOverride", areaCheckboxPanel)) {
+                    ReflectionUtils.invoke("setBgOverride", areaCheckboxPanel, new Object[]{new Color(0, 0, 0, 0)}, null, null);
+                }
+                if (ReflectionUtils.INSTANCE.hasMethodOfName("setGlowOverride", areaCheckboxPanel)) {
+                    ReflectionUtils.invoke("setGlowOverride", areaCheckboxPanel, new Object[]{new Color(0, 0, 0, 0)}, null, null);
+                }
+                if (ReflectionUtils.INSTANCE.hasMethodOfName("getTitle", areaCheckboxPanel)) {
+                    LabelAPI testLabel = (LabelAPI) ReflectionUtils.invoke("getTitle", areaCheckboxPanel, new Object[]{}, null, null);
+                    if (testLabel != null) {
+                        testLabel.getPosition().setSize(73f, 20f);
+                        testLabel.setHighlightOnMouseover(true);
+                    }
+                }
+            }
+        }
         tableHeaderCol3Elem.addTooltipTo(new StringTooltipCreator("The number of parts required to remove the d-mod from the current ship."), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol3Elem).rightOfTop(tableHeaderCol2Elem, 3f);
 
         TooltipMakerAPI tableHeaderCol4Elem = tableHeaderPanel.createUIElement(120f, 20f, false);
+        tableHeaderCol4Elem.setAreaCheckboxFont("graphics/fonts/orbitron12condensed.fnt");
         tempBtn = tableHeaderCol4Elem.addAreaCheckbox("Status", "sort_status", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 120f, 20f, 0f);
         tempSortIcon = this.mainPanel.createCustomPanel(20f, 20f, new ImagePlugin("graphics/ui/buttons/arrow_down2.png", 15f, 15f, Misc.getBasePlayerColor()));
         tempComp = tableHeaderCol4Elem.addCustomDoNotSetPosition(tempSortIcon);
@@ -86,11 +123,6 @@ public class DModPickerTable {
         List<String> dModsToRemove = this.dModPickerUI.getDModsToRemove();
         List<String> dModsToAdd = this.dModPickerUI.getDModsToAdd();
         ShipVariantAPI variant = this.ship.getVariant();
-        boolean auto = Misc.isAutomated(variant);
-        boolean civ = variant.getHullSpec().getHints().contains(ShipHullSpecAPI.ShipTypeHints.CIVILIAN);
-        boolean phase = variant.getHullSpec().isPhase();
-        boolean peakTime = variant.getHullSpec().getNoCRLossTime() < 10000;
-        boolean shields = variant.getHullSpec().getDefenseType() == ShieldAPI.ShieldType.FRONT || variant.getHullSpec().getDefenseType() == ShieldAPI.ShieldType.OMNI;
 
         this.tableBodyElem = this.tableBodyPanel.createUIElement(this.width, this.height - 20f - 3f, true);
         for (HullModSpecAPI dMod : DModPickerUI.getAllDMods()) {
@@ -106,54 +138,13 @@ public class DModPickerTable {
                 spritePath = "graphics/ui/buttons/unlocked20.png";
                 color = Misc.getBasePlayerColor();
             }
-            if (dMod.hasTag(Tags.HULLMOD_FIGHTER_BAY_DAMAGE) && variant.getHullSpec().getFighterBays() <= 0) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (dMod.hasTag(Tags.HULLMOD_DAMAGE_PHASE) && !variant.getHullSpec().isPhase()) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (dMod.hasTag(Tags.HULLMOD_CARRIER_ALWAYS) && !variant.isCarrier()) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (dMod.hasTag(Tags.HULLMOD_DAMAGE_STRUCT) && DModManager.getNumDMods(variant, Tags.HULLMOD_DAMAGE_STRUCT) > 0 && !dModsToAdd.contains(dMod.getId()) && !variant.hasHullMod(dMod.getId())) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (!peakTime && dMod.hasTag(Tags.HULLMOD_PEAK_TIME)) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (phase && dMod.hasTag(Tags.HULLMOD_NOT_PHASE)) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (auto && dMod.hasTag(Tags.HULLMOD_NOT_AUTO)) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (civ && dMod.hasTag(Tags.HULLMOD_NOT_CIV)) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (!civ && dMod.hasTag(Tags.HULLMOD_CIV_ONLY)) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (!shields && dMod.hasTag(Tags.HULLMOD_REQ_SHIELDS)) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            if (DModManager.getNumDMods(variant) >= DModManager.MAX_DMODS_FROM_COMBAT && !variant.hasHullMod(dMod.getId())) {
-                color = Misc.getNegativeHighlightColor();
-            }
-            int partsTotal = DModPickerUI.getAvailableParts();
-            int partsUsed = dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod();
-            int partsRemaining = partsTotal - partsUsed;
-            if (partsRemaining - variant.getHullSpec().getPartsPerDmod() < 0 && !dModsToRemove.contains(dMod.getId()) && !dModsToAdd.contains(dMod.getId()) && variant.hasHullMod(dMod.getId())) {
+            if (this.dModPickerUI.getDModCannotAddReason(dMod) != null) {
                 color = Misc.getNegativeHighlightColor();
             }
 
             CustomPanelAPI rowPanel = this.tableBodyPanel.createCustomPanel(this.width - 8f, 36f, this.dModPickerUI);
             TooltipMakerAPI rowButtonElem = rowPanel.createUIElement(this.width - 8f, 36f, false);
-            ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, Misc.getDarkPlayerColor(), new Color(0, 0, 0, 0), Alignment.MID, CutStyle.NONE, this.width - 8f, 36f, 0f);
-            if (color == Misc.getNegativeHighlightColor()) {
-                tempBtn.highlight();
-                tempBtn.setHighlightBrightness(0.8f);
-                tempBtn.setEnabled(false);
-            }
+            ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, Misc.getDarkPlayerColor(), new Color(0, 0, 0, 255), Alignment.MID, CutStyle.NONE, this.width - 8f, 36f, 0f);
             rowButtonElem.addTooltipTo(new DModTooltipCreator(dMod, this.ship), tempBtn, TooltipMakerAPI.TooltipLocation.RIGHT);
             rowPanel.addUIElement(rowButtonElem).setXAlignOffset(-1f);
 
