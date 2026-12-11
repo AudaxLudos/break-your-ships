@@ -11,9 +11,8 @@ import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.*;
-import java.util.ArrayList;
+import java.util.*;
 import java.util.List;
-import java.util.Objects;
 
 public class DModTable {
     private final float width;
@@ -26,6 +25,9 @@ public class DModTable {
     private TooltipMakerAPI tableBodyElem;
     private float lastYScrollerOffset = 0f;
     private List<DModTableRow> rowsSorted = new ArrayList<>();
+    private final List<ButtonAPI> headerButtons = new ArrayList<>();
+    private String lastSortId = "sort_hullmod";
+    private boolean sortAscending = false;
 
     public DModTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
         this.width = width;
@@ -46,10 +48,13 @@ public class DModTable {
         TooltipMakerAPI tableHeaderCol1Elem = tableHeaderPanel.createUIElement(300f, 20f, false);
         tableHeaderCol1Elem.setAreaCheckboxFont("graphics/fonts/orbitron12condensed.fnt");
         ButtonAPI tempBtn = tableHeaderCol1Elem.addAreaCheckbox("Hullmod", "sort_hullmod", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 300f, 20f, 0f);
+        tempBtn.setFlashBrightness(1.5f);
+        tempBtn.setGlowBrightness(0.75f);
         CustomPanelAPI tempSortIcon = this.mainPanel.createCustomPanel(20f, 20f, new ImagePlugin("graphics/ui/buttons/arrow_down2.png", 15f, 15f, Misc.getBasePlayerColor()));
         UIComponentAPI tempComp = tableHeaderCol1Elem.addCustomDoNotSetPosition(tempSortIcon);
         tempComp.getPosition().overlap2(tempBtn.getPosition());
         tempComp.getPosition().inRMid(-2f);
+        this.headerButtons.add(tempBtn);
         tableHeaderCol1Elem.addTooltipTo(new StringTooltipCreator("The name of the hullmod."), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol1Elem);
 
@@ -104,10 +109,13 @@ public class DModTable {
         TooltipMakerAPI tableHeaderCol4Elem = tableHeaderPanel.createUIElement(120f, 20f, false);
         tableHeaderCol4Elem.setAreaCheckboxFont("graphics/fonts/orbitron12condensed.fnt");
         tempBtn = tableHeaderCol4Elem.addAreaCheckbox("Status", "sort_status", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(), 120f, 20f, 0f);
+        tempBtn.setFlashBrightness(1.5f);
+        tempBtn.setGlowBrightness(0.75f);
         tempSortIcon = this.mainPanel.createCustomPanel(20f, 20f, new ImagePlugin("graphics/ui/buttons/arrow_down2.png", 15f, 15f, Misc.getBasePlayerColor()));
         tempComp = tableHeaderCol4Elem.addCustomDoNotSetPosition(tempSortIcon);
         tempComp.getPosition().overlap2(tempBtn.getPosition());
         tempComp.getPosition().inRMid(-2f);
+        this.headerButtons.add(tempBtn);
         tableHeaderCol4Elem.addTooltipTo(new DModStatusTooltipCreator(), tempBtn, TooltipMakerAPI.TooltipLocation.BELOW);
         tableHeaderPanel.addUIElement(tableHeaderCol4Elem).rightOfTop(tableHeaderCol3Elem, 3f);
 
@@ -151,44 +159,61 @@ public class DModTable {
     }
 
     public void sort(String colId) {
-        this.rowsSorted = this.rows.stream()
-                .sorted((a, b) -> {
-                    if (Objects.equals(colId, "sort_status")) {
-                        boolean aHasHullmod = this.ship.getVariant().hasHullMod(a.getDMod().getId());
-                        boolean bHasHullmod = this.ship.getVariant().hasHullMod(b.getDMod().getId());
-                        boolean aIsToRemove = this.dModPickerUI.getDModsToRemove().contains(a.getDMod().getId());
-                        boolean bIsToRemove = this.dModPickerUI.getDModsToRemove().contains(b.getDMod().getId());
-                        boolean aIsToAdd = this.dModPickerUI.getDModsToAdd().contains(a.getDMod().getId());
-                        boolean bIsToAdd = this.dModPickerUI.getDModsToAdd().contains(b.getDMod().getId());
-                        boolean aCanAdd = this.dModPickerUI.getDModCannotAddReason(a.getDMod()) == null;
-                        boolean bCanAdd = this.dModPickerUI.getDModCannotAddReason(b.getDMod()) == null;
-                        if (aCanAdd && !bCanAdd) {
-                            return -1;
-                        }
-                        if (bCanAdd && !aCanAdd) {
-                            return 1;
-                        }
-                        if (aHasHullmod && !bHasHullmod) {
-                            return -1;
-                        }
-                        if (bHasHullmod && !aHasHullmod) {
-                            return 1;
-                        }
-                        if (aIsToRemove && !bIsToRemove) {
-                            return -1;
-                        }
-                        if (bIsToRemove && !aIsToRemove) {
-                            return 1;
-                        }
-                        if (aIsToAdd && !bIsToAdd) {
-                            return -1;
-                        }
-                        if (bIsToAdd && !aIsToAdd) {
-                            return 1;
-                        }
-                    }
-                    return a.getDMod().getDisplayName().compareToIgnoreCase(b.getDMod().getDisplayName());
-                })
-                .toList();
+        this.rowsSorted = this.rows;
+        Comparator<DModTableRow> comparator = (o1, o2) -> {
+            if (Objects.equals(colId, "sort_status")) {
+                boolean aCanAdd = this.dModPickerUI.getDModCannotAddReason(o1.getDMod()) == null;
+                boolean bCanAdd = this.dModPickerUI.getDModCannotAddReason(o2.getDMod()) == null;
+                boolean aHasHullmod = this.ship.getVariant().hasHullMod(o1.getDMod().getId());
+                boolean bHasHullmod = this.ship.getVariant().hasHullMod(o2.getDMod().getId());
+                boolean aIsToRemove = this.dModPickerUI.getDModsToRemove().contains(o1.getDMod().getId());
+                boolean bIsToRemove = this.dModPickerUI.getDModsToRemove().contains(o2.getDMod().getId());
+                boolean aIsToAdd = this.dModPickerUI.getDModsToAdd().contains(o1.getDMod().getId());
+                boolean bIsToAdd = this.dModPickerUI.getDModsToAdd().contains(o2.getDMod().getId());
+                if (aCanAdd && !bCanAdd) {
+                    return -1;
+                }
+                if (bCanAdd && !aCanAdd) {
+                    return 1;
+                }
+                if (aHasHullmod && !bHasHullmod) {
+                    return -1;
+                }
+                if (bHasHullmod && !aHasHullmod) {
+                    return 1;
+                }
+                if (aIsToRemove && !bIsToRemove) {
+                    return -1;
+                }
+                if (bIsToRemove && !aIsToRemove) {
+                    return 1;
+                }
+                if (aIsToAdd && !bIsToAdd) {
+                    return -1;
+                }
+                if (bIsToAdd && !aIsToAdd) {
+                    return 1;
+                }
+            }
+            return o1.getDMod().getDisplayName().compareToIgnoreCase(o2.getDMod().getDisplayName());
+        };
+        if (Objects.equals(this.lastSortId, colId)) {
+            this.sortAscending = !this.sortAscending;
+            System.out.println(this.sortAscending);
+        } else {
+            this.sortAscending = false;
+        }
+        this.rowsSorted.sort((o1, o2) -> {
+            int i = comparator.compare(o1, o2);
+            if (this.sortAscending) {
+                i = -i;
+            }
+            return i;
+        });
+        this.lastSortId = colId;
+    }
+
+    public List<ButtonAPI> getHeaderButtons() {
+        return this.headerButtons;
     }
 }

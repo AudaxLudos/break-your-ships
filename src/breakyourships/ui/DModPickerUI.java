@@ -18,6 +18,7 @@ import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.loading.HullModSpecAPI;
+import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
@@ -76,7 +77,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         for (HullModSpecAPI dMod : DModManager.getModsWithTags(Tags.HULLMOD_DMOD)) {
             this.dModPickerTable.addRow(new DModTableRow(702f, this.ship, dMod, this));
         }
-        this.dModPickerTable.sort(null);
+        this.dModPickerTable.sort("sort_hullmod");
         this.dModPickerTable.recreateTableUI();
         mainElem.addCustom(this.dModPickerTable.getMainPanel(), 0f);
 
@@ -163,6 +164,12 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
 
         if (buttonId instanceof String s && s.contains("sort_")) {
             this.dModPickerTable.sort(s);
+            for (ButtonAPI btn : this.dModPickerTable.getHeaderButtons()) {
+                if (btn.getCustomData() == s) {
+                    btn.setChecked(false);
+                    btn.flash(false, 0f, 0.5f);
+                }
+            }
         } else if (buttonId instanceof HullModSpecAPI hullModSpec) {
             if (getDModCannotAddReason(hullModSpec) == null) {
                 String hullmodId = hullModSpec.getId();
