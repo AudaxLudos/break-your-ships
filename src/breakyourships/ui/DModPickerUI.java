@@ -39,6 +39,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
     private final UIPanelAPI refitPanel;
     private final List<String> dModsToRemove = new ArrayList<>();
     private final List<String> dModsToAdd = new ArrayList<>();
+    private List<String> originalDMods = new ArrayList<>();
     private CustomPanelAPI mainPanel;
     private UIPanelAPI shipOpDisplay;
     private UIPanelAPI shipStatsDisplay;
@@ -47,10 +48,12 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
     private int origNumVents = 0;
     private DModTable dModPickerTable;
 
+
     public DModPickerUI(ShipAPI ship, UIPanelAPI coreUI, UIPanelAPI refitPanel) {
         this.ship = ship;
         this.coreUI = coreUI;
         this.refitPanel = refitPanel;
+        this.originalDMods = this.ship.getVariant().getSortedMods().stream().filter(s -> Global.getSettings().getHullModSpec(s).hasTag(Tags.HULLMOD_DMOD)).sorted(String::compareToIgnoreCase).toList();
         UIPanelAPI shipPanel = UIUtils.getShipDisplay();
         if (shipPanel == null) {
             log.error("Failed to get refit ship display");
@@ -77,6 +80,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         for (HullModSpecAPI dMod : DModManager.getModsWithTags(Tags.HULLMOD_DMOD)) {
             this.dModPickerTable.addRow(new DModTableRow(702f, this.ship, dMod, this));
         }
+        this.dModPickerTable.sort("sort_hullmod");
         this.dModPickerTable.sort("sort_hullmod");
         this.dModPickerTable.recreateTableUI();
         mainElem.addCustom(this.dModPickerTable.getMainPanel(), 0f);
@@ -192,20 +196,21 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
                 Global.getSector().getCampaignUI().getMessageDisplay().addMessage(getDModCannotAddReason(hullModSpec), Misc.getNegativeHighlightColor());
             }
         } else if (buttonId == "action_repair_all") {
-            if (!this.dModsToAdd.isEmpty()) {
-                for (String hullmodId : this.dModsToAdd) {
-                    DModManager.removeDMod(variant, hullmodId);
-                }
-                this.dModsToAdd.clear();
-            }
-            for (String hullmodId : variant.getHullMods()) {
-                HullModSpecAPI hullModSpec = Global.getSettings().getHullModSpec(hullmodId);
-                if (hullModSpec.hasTag(Tags.HULLMOD_DMOD)) {
-                    this.dModsToRemove.add(hullModSpec.getId());
-                }
-            }
-            for (String hullmodId : this.dModsToRemove) {
+            for (String hullmodId : this.dModsToAdd) {
                 DModManager.removeDMod(variant, hullmodId);
+            }
+            this.dModsToAdd.clear();
+            int partsRemaining = getAvailableParts() - this.dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod();
+            for (String hullmodId : this.originalDMods) {
+                HullModSpecAPI hullModSpec = Global.getSettings().getHullModSpec(hullmodId);
+                if (!this.dModsToRemove.contains(hullmodId) && variant.hasHullMod(hullmodId) && partsRemaining - variant.getHullSpec().getPartsPerDmod() > 0) {
+                    this.dModsToRemove.add(hullModSpec.getId());
+                    DModManager.removeDMod(variant, hullmodId);
+                    partsRemaining -= variant.getHullSpec().getPartsPerDmod();
+                } else {
+                    Global.getSector().getCampaignUI().getMessageDisplay().addMessage("Not enough Domain-grade parts", Misc.getNegativeHighlightColor());
+                    break;
+                }
             }
         } else if (buttonId == "action_reset") {
             for (String hullmodId : this.dModsToRemove) {
@@ -283,7 +288,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
             return "Maximum amount of d-mods reached";
         }
         if (partsRemaining < 0 && variant.hasHullMod(dMod.getId()) && !this.dModsToAdd.contains(dMod.getId())) {
-            return "Not enough domain-grade parts";
+            return "Not enough Domain-grade parts";
         }
         if (dMod.hasTag(Tags.HULLMOD_FIGHTER_BAY_DAMAGE) && variant.getHullSpec().getFighterBays() <= 0) {
             return "Can only be added on ships with fighter bays";
@@ -326,17 +331,19 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
 
     public void resetVariant() {
         ShipVariantAPI variant = this.ship.getVariant();
-        for (String hullmodId : this.dModsToRemove) {
-            variant.removeSuppressedMod(hullmodId);
-            variant.addPermaMod(hullmodId);
+        variant.setNumFluxCapacitors(this.origNumCaps);
+        variant.setNumFluxVents(this.origNumVents);
+        for (String hullmodId : this.originalDMods) {
+            if (!variant.hasHullMod(hullmodId)) {
+                variant.addPermaMod(hullmodId, false);
+                variant.removeSuppressedMod(hullmodId);
+            }
         }
         this.dModsToRemove.clear();
         for (String hullmodId : this.dModsToAdd) {
             DModManager.removeDMod(variant, hullmodId);
         }
         this.dModsToAdd.clear();
-        variant.setNumFluxCapacitors(this.origNumCaps);
-        variant.setNumFluxVents(this.origNumVents);
         if (DModManager.getNumDMods(variant) > 0) {
             DModManager.setDHull(variant);
         } else {

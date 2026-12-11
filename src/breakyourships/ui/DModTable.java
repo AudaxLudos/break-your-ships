@@ -11,8 +11,10 @@ import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.*;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 public class DModTable {
     private final float width;
@@ -22,10 +24,10 @@ public class DModTable {
     private final CustomPanelAPI mainPanel;
     private final CustomPanelAPI tableBodyPanel;
     private final List<DModTableRow> rows = new ArrayList<>();
+    private final List<ButtonAPI> headerButtons = new ArrayList<>();
     private TooltipMakerAPI tableBodyElem;
     private float lastYScrollerOffset = 0f;
     private List<DModTableRow> rowsSorted = new ArrayList<>();
-    private final List<ButtonAPI> headerButtons = new ArrayList<>();
     private String lastSortId = "sort_hullmod";
     private boolean sortAscending = false;
 
@@ -199,7 +201,6 @@ public class DModTable {
         };
         if (Objects.equals(this.lastSortId, colId)) {
             this.sortAscending = !this.sortAscending;
-            System.out.println(this.sortAscending);
         } else {
             this.sortAscending = false;
         }
