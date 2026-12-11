@@ -105,4 +105,8 @@ public class DModTableRow extends BaseCustomUIPanelPlugin {
     public CustomPanelAPI getMainPanel() {
         return this.mainPanel;
     }
+
+    public HullModSpecAPI getDMod() {
+        return this.dMod;
+    }
 }

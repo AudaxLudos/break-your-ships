@@ -36,7 +36,7 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
     public void reportOpenedCoreTab(CoreUITabId tab, Object param) {
         if (tab.equals(CoreUITabId.REFIT)) {
             this.insideRefitScreen = true;
-            replaceRepairDModsButton();
+            // replaceRepairDModsButton();
         }
     }
 

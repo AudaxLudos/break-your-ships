@@ -73,6 +73,11 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         TooltipMakerAPI mainElem = this.mainPanel.createUIElement(width, height, false);
 
         this.dModPickerTable = new DModTable(702f, 531f, this.ship, this);
+        for (HullModSpecAPI dMod : DModManager.getModsWithTags(Tags.HULLMOD_DMOD)) {
+            this.dModPickerTable.addRow(new DModTableRow(702f, this.ship, dMod, this));
+        }
+        this.dModPickerTable.sort(null);
+        this.dModPickerTable.recreateTableUI();
         mainElem.addCustom(this.dModPickerTable.getMainPanel(), 0f);
 
         // Ship OP display Start
@@ -156,7 +161,9 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
     public void buttonPressed(Object buttonId) {
         ShipVariantAPI variant = this.ship.getVariant();
 
-        if (buttonId instanceof HullModSpecAPI hullModSpec) {
+        if (buttonId instanceof String s && s.contains("sort_")) {
+            this.dModPickerTable.sort(s);
+        } else if (buttonId instanceof HullModSpecAPI hullModSpec) {
             if (getDModCannotAddReason(hullModSpec) == null) {
                 String hullmodId = hullModSpec.getId();
                 if (variant.hasHullMod(hullmodId) && !this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {

@@ -7,15 +7,13 @@ import breakyourships.ui.tooltips.StringTooltipCreator;
 import breakyourships.utils.ReflectionUtils;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipAPI;
-import com.fs.starfarer.api.impl.campaign.DModManager;
-import com.fs.starfarer.api.impl.campaign.ids.Tags;
-import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class DModTable {
     private final float width;
@@ -24,9 +22,10 @@ public class DModTable {
     private final DModPickerUI dModPickerUI;
     private final CustomPanelAPI mainPanel;
     private final CustomPanelAPI tableBodyPanel;
+    private final List<DModTableRow> rows = new ArrayList<>();
     private TooltipMakerAPI tableBodyElem;
     private float lastYScrollerOffset = 0f;
-    private final List<DModTableRow> dModTableRows = new ArrayList<>();
+    private List<DModTableRow> rowsSorted = new ArrayList<>();
 
     public DModTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
         this.width = width;
@@ -123,10 +122,8 @@ public class DModTable {
 
     public void createTableUI() {
         this.tableBodyElem = this.tableBodyPanel.createUIElement(this.width, this.height - 20f - 3f, true);
-        for (HullModSpecAPI dMod : DModManager.getModsWithTags(Tags.HULLMOD_DMOD)) {
-            DModTableRow dModTableRow = new DModTableRow(this.width, this.ship, dMod, this.dModPickerUI);
-
-            this.tableBodyElem.addCustom(dModTableRow.getMainPanel(), 0f);
+        for (DModTableRow row : this.rowsSorted) {
+            this.tableBodyElem.addCustom(row.getMainPanel(), 0f);
         }
         this.tableBodyPanel.addUIElement(this.tableBodyElem);
 
@@ -147,5 +144,51 @@ public class DModTable {
 
     public CustomPanelAPI getMainPanel() {
         return this.mainPanel;
+    }
+
+    public void addRow(DModTableRow row) {
+        this.rows.add(row);
+    }
+
+    public void sort(String colId) {
+        this.rowsSorted = this.rows.stream()
+                .sorted((a, b) -> {
+                    if (Objects.equals(colId, "sort_status")) {
+                        boolean aHasHullmod = this.ship.getVariant().hasHullMod(a.getDMod().getId());
+                        boolean bHasHullmod = this.ship.getVariant().hasHullMod(b.getDMod().getId());
+                        boolean aIsToRemove = this.dModPickerUI.getDModsToRemove().contains(a.getDMod().getId());
+                        boolean bIsToRemove = this.dModPickerUI.getDModsToRemove().contains(b.getDMod().getId());
+                        boolean aIsToAdd = this.dModPickerUI.getDModsToAdd().contains(a.getDMod().getId());
+                        boolean bIsToAdd = this.dModPickerUI.getDModsToAdd().contains(b.getDMod().getId());
+                        boolean aCanAdd = this.dModPickerUI.getDModCannotAddReason(a.getDMod()) == null;
+                        boolean bCanAdd = this.dModPickerUI.getDModCannotAddReason(b.getDMod()) == null;
+                        if (aCanAdd && !bCanAdd) {
+                            return -1;
+                        }
+                        if (bCanAdd && !aCanAdd) {
+                            return 1;
+                        }
+                        if (aHasHullmod && !bHasHullmod) {
+                            return -1;
+                        }
+                        if (bHasHullmod && !aHasHullmod) {
+                            return 1;
+                        }
+                        if (aIsToRemove && !bIsToRemove) {
+                            return -1;
+                        }
+                        if (bIsToRemove && !aIsToRemove) {
+                            return 1;
+                        }
+                        if (aIsToAdd && !bIsToAdd) {
+                            return -1;
+                        }
+                        if (bIsToAdd && !aIsToAdd) {
+                            return 1;
+                        }
+                    }
+                    return a.getDMod().getDisplayName().compareToIgnoreCase(b.getDMod().getDisplayName());
+                })
+                .toList();
     }
 }
