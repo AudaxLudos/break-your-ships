@@ -3,20 +3,21 @@ package breakyourships.ui;
 import breakyourships.ui.plugins.BackgroundPlugin;
 import breakyourships.ui.plugins.ImagePlugin;
 import breakyourships.ui.tooltips.DModStatusTooltipCreator;
-import breakyourships.ui.tooltips.DModTooltipCreator;
 import breakyourships.ui.tooltips.StringTooltipCreator;
 import breakyourships.utils.ReflectionUtils;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipAPI;
-import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.impl.campaign.DModManager;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 
-public class DModPickerTable {
+public class DModTable {
     private final float width;
     private final float height;
     private final ShipAPI ship;
@@ -25,8 +26,9 @@ public class DModPickerTable {
     private final CustomPanelAPI tableBodyPanel;
     private TooltipMakerAPI tableBodyElem;
     private float lastYScrollerOffset = 0f;
+    private final List<DModTableRow> dModTableRows = new ArrayList<>();
 
-    public DModPickerTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
+    public DModTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
         this.width = width;
         this.height = height;
         this.ship = ship;
@@ -120,62 +122,11 @@ public class DModPickerTable {
     }
 
     public void createTableUI() {
-        List<String> dModsToRemove = this.dModPickerUI.getDModsToRemove();
-        List<String> dModsToAdd = this.dModPickerUI.getDModsToAdd();
-        ShipVariantAPI variant = this.ship.getVariant();
-
         this.tableBodyElem = this.tableBodyPanel.createUIElement(this.width, this.height - 20f - 3f, true);
-        for (HullModSpecAPI dMod : DModPickerUI.getAllDMods()) {
-            String spritePath = "graphics/ui/buttons/lock20.png";
-            Color color = Misc.getHighlightColor();
-            if (dModsToRemove.contains(dMod.getId())) {
-                spritePath = "graphics/ui/buttons/unlocked20.png";
-            }
-            if (dModsToAdd.contains(dMod.getId())) {
-                color = Misc.getBasePlayerColor();
-            }
-            if (!variant.hasHullMod(dMod.getId()) && !dModsToRemove.contains(dMod.getId()) && !dModsToAdd.contains(dMod.getId())) {
-                spritePath = "graphics/ui/buttons/unlocked20.png";
-                color = Misc.getBasePlayerColor();
-            }
-            if (this.dModPickerUI.getDModCannotAddReason(dMod) != null) {
-                color = Misc.getNegativeHighlightColor();
-            }
+        for (HullModSpecAPI dMod : DModManager.getModsWithTags(Tags.HULLMOD_DMOD)) {
+            DModTableRow dModTableRow = new DModTableRow(this.width, this.ship, dMod, this.dModPickerUI);
 
-            CustomPanelAPI rowPanel = this.tableBodyPanel.createCustomPanel(this.width - 8f, 36f, this.dModPickerUI);
-            TooltipMakerAPI rowButtonElem = rowPanel.createUIElement(this.width - 8f, 36f, false);
-            ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, Misc.getDarkPlayerColor(), new Color(0, 0, 0, 255), Alignment.MID, CutStyle.NONE, this.width - 8f, 36f, 0f);
-            rowButtonElem.addTooltipTo(new DModTooltipCreator(dMod, this.ship), tempBtn, TooltipMakerAPI.TooltipLocation.RIGHT);
-            rowPanel.addUIElement(rowButtonElem).setXAlignOffset(-1f);
-
-            TooltipMakerAPI col1Elem = rowPanel.createUIElement(300f, 36f, false);
-            TooltipMakerAPI colName = col1Elem.beginImageWithText(dMod.getSpriteName(), 32f);
-            colName.addPara(dMod.getDisplayName(), color, 0f);
-            col1Elem.addImageWithText(0f);
-            rowPanel.addUIElement(col1Elem).setXAlignOffset(1f).setYAlignOffset(-2f);
-
-            TooltipMakerAPI col2Elem = rowPanel.createUIElement(200f, 36f, false);
-            LabelAPI label = col2Elem.addPara("---", Misc.getGrayColor(), 0f);
-            label.setAlignment(Alignment.MID);
-            label.getPosition().setSize(200f, 36f);
-            col2Elem.getPosition().rightOfTop(col1Elem, 0f);
-            rowPanel.addUIElement(col2Elem);
-
-            TooltipMakerAPI col3Elem = rowPanel.createUIElement(73f, 36f, false);
-            label = col3Elem.addPara(Misc.getWithDGS(this.ship.getHullSpec().getPartsPerDmod()), Misc.getHighlightColor(), 0f);
-            label.setAlignment(Alignment.MID);
-            label.getPosition().setSize(73f, 36f);
-            col3Elem.getPosition().rightOfTop(col2Elem, 0f);
-            rowPanel.addUIElement(col3Elem);
-
-            TooltipMakerAPI col4Elem = rowPanel.createUIElement(120f, 36f, false);
-            ImagePlugin imgPlugin = new ImagePlugin(spritePath, color);
-            CustomPanelAPI imagePanel = rowPanel.createCustomPanel(120f, 36f, imgPlugin);
-            col4Elem.addCustom(imagePanel, 0f);
-            col4Elem.getPosition().rightOfTop(col3Elem, 0f);
-            rowPanel.addUIElement(col4Elem);
-
-            this.tableBodyElem.addCustom(rowPanel, 0f);
+            this.tableBodyElem.addCustom(dModTableRow.getMainPanel(), 0f);
         }
         this.tableBodyPanel.addUIElement(this.tableBodyElem);
 

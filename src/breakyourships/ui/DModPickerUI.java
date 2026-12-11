@@ -28,7 +28,6 @@ import org.apache.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 
 import java.awt.*;
-import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,7 +44,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
     private DModPickerInfoWidget infoWidget;
     private int origNumCaps = 0;
     private int origNumVents = 0;
-    private DModPickerTable dModPickerTable;
+    private DModTable dModPickerTable;
 
     public DModPickerUI(ShipAPI ship, UIPanelAPI coreUI, UIPanelAPI refitPanel) {
         this.ship = ship;
@@ -73,7 +72,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         this.mainPanel = Global.getSettings().createCustom(width, height, bgPlugin);
         TooltipMakerAPI mainElem = this.mainPanel.createUIElement(width, height, false);
 
-        this.dModPickerTable = new DModPickerTable(702f, 531f, this.ship, this);
+        this.dModPickerTable = new DModTable(702f, 531f, this.ship, this);
         mainElem.addCustom(this.dModPickerTable.getMainPanel(), 0f);
 
         // Ship OP display Start
@@ -127,15 +126,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         this.mainPanel.addUIElement(mainElem);
     }
 
-    public static List<HullModSpecAPI> getAllDMods() {
-        List<HullModSpecAPI> modifiableDMods = DModManager.getModsWithTags(Tags.HULLMOD_DAMAGE);
-        modifiableDMods.addAll(DModManager.getModsWithTags(Tags.HULLMOD_DESTROYED_ALWAYS));
-        modifiableDMods.addAll(DModManager.getModsWithTags(Tags.HULLMOD_FIGHTER_BAY_DAMAGE));
-        modifiableDMods.addAll(DModManager.getModsWithTags(Tags.HULLMOD_DAMAGE_PHASE));
-        modifiableDMods.addAll(DModManager.getModsWithTags(Tags.HULLMOD_CARRIER_ALWAYS));
-        return modifiableDMods;
-    }
-
     public static int getAvailableParts() {
         float partsTotal = 0;
         CampaignFleetAPI playerFleet = Global.getSector().getPlayerFleet();
@@ -155,10 +145,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
     @Override
     public void processInput(List<InputEventAPI> events) {
         for (InputEventAPI event : events) {
-            if (event.isMouseEvent() && event.getEventValue() == MouseEvent.BUTTON1) {
-                event.consume();
-                return;
-            }
             if (event.isKeyboardEvent() && event.getEventValue() == Keyboard.KEY_ESCAPE) {
                 resetVariant();
                 dismissUI();
@@ -173,7 +159,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         if (buttonId instanceof HullModSpecAPI hullModSpec) {
             if (getDModCannotAddReason(hullModSpec) == null) {
                 String hullmodId = hullModSpec.getId();
-                DModManager.setDHull(variant);
                 if (variant.hasHullMod(hullmodId) && !this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {
                     DModManager.removeDMod(variant, hullmodId);
                     this.dModsToRemove.add(hullmodId);
@@ -193,7 +178,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
                 Global.getSector().getCampaignUI().getMessageDisplay().addMessage(getDModCannotAddReason(hullModSpec), Misc.getNegativeHighlightColor());
             }
         } else if (buttonId == "action_repair_all") {
-            DModManager.setDHull(variant);
             if (!this.dModsToAdd.isEmpty()) {
                 for (String hullmodId : this.dModsToAdd) {
                     DModManager.removeDMod(variant, hullmodId);
@@ -210,7 +194,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
                 DModManager.removeDMod(variant, hullmodId);
             }
         } else if (buttonId == "action_reset") {
-            DModManager.setDHull(variant);
             for (String hullmodId : this.dModsToRemove) {
                 variant.removeSuppressedMod(hullmodId);
                 variant.addPermaMod(hullmodId);
@@ -222,7 +205,43 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
             this.dModsToAdd.clear();
             resetVariant();
         } else if (buttonId == "action_confirm") {
+            if (DModManager.getNumDMods(variant) > 0) {
+                DModManager.setDHull(variant);
+            } else {
+                ShipHullSpecAPI hullSpec = variant.getHullSpec().getDParentHull();
+                if (!variant.getHullSpec().isDefaultDHull() && !variant.getHullSpec().isRestoreToBase()) {
+                    hullSpec = variant.getHullSpec().getBaseHull();
+                }
+                if (hullSpec != null) {
+                    variant.setHullSpecAPI(hullSpec);
+                    for (String str : variant.getHullMods()) {
+                        if (DModManager.getMod(str).hasTag(Tags.HULLMOD_DMOD)) {
+                            if (hullSpec.isBuiltInMod(str)) {
+                                variant.removePermaMod(str);
+                                variant.addSuppressedMod(str);
+                                continue;
+                            }
+                            variant.removePermaMod(str);
+                            variant.removeMod(str);
+                        }
+                    }
+                }
+            }
+            Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
+            Global.getSector().getPlayerFleet().getFleetData().syncIfNeeded();
             ReflectionUtils.invoke("saveCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+            ReflectionUtils.invoke("setForceSetMemberNextCall", this.refitPanel, new Object[]{true}, null, 0);
+            ReflectionUtils.invoke("setFleetMember", UIUtils.getShipDisplay(), new Object[]{this.ship.getFleetMember()}, null, 1);
+            ReflectionUtils.invoke("setFleetMember", UIUtils.getRefitDesignDisplay(), new Object[]{this.ship.getFleetMember()}, null, 1);
+            ReflectionUtils.invoke("setForceSetMemberNextCall", this.refitPanel, new Object[]{false}, null, 0);
+            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+
+            // Vanilla code does this but may not be needed at all
+            Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
+            Global.getSector().getPlayerFleet().getFleetData().syncIfNeeded();
+            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+
             dismissUI();
         } else if (buttonId == "action_cancel") {
             resetVariant();
@@ -249,7 +268,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         if (DModManager.getNumDMods(variant) >= DModManager.MAX_DMODS_FROM_COMBAT && !variant.hasHullMod(dMod.getId())) {
             return "Maximum amount of d-mods reached";
         }
-        if (partsRemaining < 0 && variant.hasHullMod(dMod.getId())) {
+        if (partsRemaining < 0 && variant.hasHullMod(dMod.getId()) && !this.dModsToAdd.contains(dMod.getId())) {
             return "Not enough domain-grade parts";
         }
         if (dMod.hasTag(Tags.HULLMOD_FIGHTER_BAY_DAMAGE) && variant.getHullSpec().getFighterBays() <= 0) {
@@ -293,7 +312,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
 
     public void resetVariant() {
         ShipVariantAPI variant = this.ship.getVariant();
-        DModManager.setDHull(variant);
         for (String hullmodId : this.dModsToRemove) {
             variant.removeSuppressedMod(hullmodId);
             variant.addPermaMod(hullmodId);
@@ -305,6 +323,28 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         this.dModsToAdd.clear();
         variant.setNumFluxCapacitors(this.origNumCaps);
         variant.setNumFluxVents(this.origNumVents);
+        if (DModManager.getNumDMods(variant) > 0) {
+            DModManager.setDHull(variant);
+        } else {
+            ShipHullSpecAPI hullSpec = variant.getHullSpec().getDParentHull();
+            if (!variant.getHullSpec().isDefaultDHull() && !variant.getHullSpec().isRestoreToBase()) {
+                hullSpec = variant.getHullSpec().getBaseHull();
+            }
+            if (hullSpec != null) {
+                variant.setHullSpecAPI(hullSpec);
+                for (String str : variant.getHullMods()) {
+                    if (DModManager.getMod(str).hasTag(Tags.HULLMOD_DMOD)) {
+                        if (hullSpec.isBuiltInMod(str)) {
+                            variant.removePermaMod(str);
+                            variant.addSuppressedMod(str);
+                            continue;
+                        }
+                        variant.removePermaMod(str);
+                        variant.removeMod(str);
+                    }
+                }
+            }
+        }
         syncUIWithVariant();
     }
 

@@ -9,7 +9,7 @@ import java.awt.*;
 
 public class ImagePlugin extends BaseCustomUIPanelPlugin {
     private final String spritePath;
-    private final Color color;
+    private Color color;
     private PositionAPI position;
     private Float spriteWidth;
     private Float spriteHeight;
@@ -33,12 +33,8 @@ public class ImagePlugin extends BaseCustomUIPanelPlugin {
 
     @Override
     public void render(float alphaMult) {
-        float x = this.position.getX();
-        float y = this.position.getY();
         float centerX = this.position.getCenterX();
         float centerY = this.position.getCenterY();
-
-        // UIUtils.renderQuad(x, y, this.position.getWidth(), this.position.getHeight(), Color.MAGENTA, 1f);
 
         SpriteAPI sprite = Global.getSettings().getSprite(this.spritePath);
         if (this.spriteWidth != null) {
@@ -49,5 +45,9 @@ public class ImagePlugin extends BaseCustomUIPanelPlugin {
         }
         sprite.setColor(this.color);
         sprite.renderAtCenter(centerX, centerY);
+    }
+
+    public void setColor(Color color) {
+        this.color = color;
     }
 }
