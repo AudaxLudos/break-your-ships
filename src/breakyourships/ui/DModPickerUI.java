@@ -13,6 +13,7 @@ import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.DModManager;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
@@ -152,6 +153,30 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         return Math.round(partsTotal);
     }
 
+    public static void removeParts(int quantity) {
+        CampaignFleetAPI playerFleet = Global.getSector().getPlayerFleet();
+        if (playerFleet != null) {
+            int i = Math.round(playerFleet.getCargo().getCommodityQuantity("parts"));
+            playerFleet.getCargo().removeCommodity(Commodities.PARTS, Math.min(i, quantity));
+            quantity -= i;
+        }
+        if (quantity <= 0) {
+            return;
+        }
+        InteractionDialogAPI dialog = Global.getSector().getCampaignUI().getCurrentInteractionDialog();
+        if (dialog != null) {
+            SectorEntityToken marketEntity = Global.getSector().getCampaignUI().getCurrentInteractionDialog().getInteractionTarget();
+            if (marketEntity instanceof MarketAPI market) {
+                int i = Math.round(Misc.getStorage(market).getCargo().getCommodityQuantity(Commodities.PARTS));
+                Misc.getStorage(market).getCargo().removeCommodity(Commodities.PARTS, Math.min(i, quantity));
+            }
+        }
+    }
+
+    public static void reduceCR(FleetMemberAPI member, float amount) {
+        member.getRepairTracker().applyCREvent(-amount, "D-mod Added");
+    }
+
     @Override
     public void processInput(List<InputEventAPI> events) {
         for (InputEventAPI event : events) {
@@ -260,6 +285,9 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
             Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
             Global.getSector().getPlayerFleet().getFleetData().syncIfNeeded();
             ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+
+            removeParts(this.dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod());
+            reduceCR(this.ship.getFleetMember(), this.dModsToAdd.size() * 0.2f);
 
             dismissUI();
         } else if (buttonId == "action_cancel") {
