@@ -1,0 +1,5 @@
+Lukas04: for the reflection utility code in RAT.
+Float: for the implementation of modifying refit UI in Ship Mastery System
+Wispborne: for the starsector intellij mod template and the github action script.
+starsector community: for many resources in regard to modding and spriting.
+Alex and Co: for making a great game and community.
