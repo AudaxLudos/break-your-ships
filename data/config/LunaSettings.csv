@@ -1,0 +1,4 @@
+fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
+bys_canRaiseSModLimits,Can Raise SMod Limits,Boolean,TRUE,,"Sets if you can increase the smod limit of a ship in the refit menu.
+
+Default True",,,
