@@ -288,7 +288,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
             ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
 
             removeParts(this.dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod());
-            this.ship.getFleetMember().getRepairTracker().applyCREvent(-this.dModsToAdd.size() * 0.2f, "D-mod Added");
+            this.ship.getFleetMember().getRepairTracker().applyCREvent(-this.dModsToAdd.size() * 0.2f, "Added new d-mods");
 
             dismissUI();
         } else if (buttonId == "action_cancel") {

@@ -37,7 +37,7 @@ public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
 
         TooltipMakerAPI rowButtonElem = this.mainPanel.createUIElement(width - 8f, 36f, false);
         Color transparent = new Color(0, 0, 0, 0);
-        ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, new Color(0, 0, 0, 255), transparent, Alignment.MID, CutStyle.NONE, width - 8f, 36f, 0f);
+        ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, transparent, transparent, Alignment.MID, CutStyle.NONE, width - 8f, 36f, 0f);
         tempBtn.setGlowBrightness(0f);
         tempBtn.setFlashBrightness(0f);
         tempBtn.setHighlightBrightness(0f);
@@ -45,14 +45,12 @@ public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
         rowButtonElem.addTooltipTo(new DModTooltipCreator(dMod, this.ship), tempBtn, TooltipMakerAPI.TooltipLocation.RIGHT);
         this.mainPanel.addUIElement(rowButtonElem);
 
-        // Hover/press highlight. Its opacity follows the hover and press faders (see advance()), so it is
-        // fully invisible when idle and the refit ship display shows through the table.
         TooltipMakerAPI col0Elem = this.mainPanel.createUIElement(width - 8f, 36f, false);
-        BackgroundPlugin testBgPlugin = new BackgroundPlugin();
-        testBgPlugin.setBackgroundFullscreen(false);
-        testBgPlugin.setBackgroundAdditive(true);
-        testBgPlugin.setBackgroundColor(new Color(31, 94, 112, 175));
-        this.hoverBg = this.mainPanel.createCustomPanel(width - 8f, 36f, testBgPlugin);
+        BackgroundPlugin hoverBgPlugin = new BackgroundPlugin();
+        hoverBgPlugin.setBackgroundFullscreen(false);
+        hoverBgPlugin.setBackgroundAdditive(true);
+        hoverBgPlugin.setBackgroundColor(new Color(31, 94, 112, 175));
+        this.hoverBg = this.mainPanel.createCustomPanel(width - 8f, 36f, hoverBgPlugin);
         this.hoverBg.setOpacity(0f);
         col0Elem.addCustom(this.hoverBg, 0f);
         this.mainPanel.addUIElement(col0Elem);
@@ -102,44 +100,50 @@ public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
             this.flashFader.fadeOut();
         }
         this.flashFader.advance(amount);
-        // Hover glow strength 0.2, click flash 0.3 (tweak these to taste)
         this.hoverBg.setOpacity(Math.min(1f, this.hoverFader.getBrightness() * 0.75f + this.flashFader.getBrightness() * 0.25f));
+    }
 
-        if (this.ship.getVariant().hasHullMod(this.dMod.getId())) {
-            this.nameLabel.setColor(Misc.getHighlightColor());
-            ((ImagePlugin) this.lockedIconPanel.getPlugin()).setColor(Misc.getHighlightColor());
-            this.lockedIconPanel.setOpacity(1f);
-            this.unlockedIconPanel.setOpacity(0f);
+    private enum RowState { INSTALLED, TO_REMOVE, AVAILABLE, TO_ADD }
+
+    public void refresh() {
+        String id = this.dMod.getId();
+        boolean installed = this.ship.getVariant().hasHullMod(id);
+        boolean toAdd = this.dModPickerUI.getDModsToAdd().contains(id);
+
+        RowState state;
+        if (installed && toAdd) {
+            state = RowState.TO_ADD;
+        } else if (installed) {
+            state = RowState.INSTALLED;
+        } else if (this.dModPickerUI.getDModsToRemove().contains(id)) {
+            state = RowState.TO_REMOVE;
+        } else {
+            state = RowState.AVAILABLE;
         }
-        if (this.dModPickerUI.getDModsToRemove().contains(this.dMod.getId())) {
-            this.nameLabel.setColor(Misc.getHighlightColor());
-            ((ImagePlugin) this.unlockedIconPanel.getPlugin()).setColor(Misc.getHighlightColor());
-            this.unlockedIconPanel.setOpacity(1f);
-            this.lockedIconPanel.setOpacity(0f);
+
+        boolean locked = state == RowState.INSTALLED || state == RowState.TO_ADD;
+        Color color = switch (state) {
+            case INSTALLED, TO_REMOVE -> Misc.getHighlightColor();
+            case AVAILABLE, TO_ADD -> Misc.getBasePlayerColor();
+        };
+        // Blocked rows are red, except ones the player just added (so they can still undo)
+        if (!toAdd && this.dModPickerUI.getDModCannotModifyReason(this.dMod) != null) {
+            color = Misc.getNegativeHighlightColor();
         }
-        if (!this.ship.getVariant().hasHullMod(this.dMod.getId()) && !this.dModPickerUI.getDModsToRemove().contains(this.dMod.getId())) {
-            this.nameLabel.setColor(Misc.getBasePlayerColor());
-            ((ImagePlugin) this.unlockedIconPanel.getPlugin()).setColor(Misc.getBasePlayerColor());
-            this.unlockedIconPanel.setOpacity(1f);
-            this.lockedIconPanel.setOpacity(0f);
-        }
-        if (this.ship.getVariant().hasHullMod(this.dMod.getId()) && this.dModPickerUI.getDModsToAdd().contains(this.dMod.getId())) {
-            this.nameLabel.setColor(Misc.getBasePlayerColor());
-            ((ImagePlugin) this.lockedIconPanel.getPlugin()).setColor(Misc.getBasePlayerColor());
-            this.lockedIconPanel.setOpacity(1f);
-            this.unlockedIconPanel.setOpacity(0f);
-        }
-        if (this.dModPickerUI.getDModCannotModifyReason(this.dMod) != null && !this.dModPickerUI.getDModsToAdd().contains(this.dMod.getId())) {
-            this.nameLabel.setColor(Misc.getNegativeHighlightColor());
-            ((ImagePlugin) this.lockedIconPanel.getPlugin()).setColor(Misc.getNegativeHighlightColor());
-            ((ImagePlugin) this.unlockedIconPanel.getPlugin()).setColor(Misc.getNegativeHighlightColor());
-        }
+
+        this.nameLabel.setColor(color);
+        ((ImagePlugin) this.lockedIconPanel.getPlugin()).setColor(color);
+        ((ImagePlugin) this.unlockedIconPanel.getPlugin()).setColor(color);
+        this.lockedIconPanel.setOpacity(locked ? 1f : 0f);
+        this.unlockedIconPanel.setOpacity(locked ? 0f : 1f);
     }
 
     @Override
     public void processInput(List<InputEventAPI> events) {
         for (InputEventAPI event : events) {
-            this.mouseOver = this.mainPanel.getPosition().containsEvent(event);
+            if (event.isMouseEvent()) {
+                this.mouseOver = this.mainPanel.getPosition().containsEvent(event);
+            }
         }
     }
 

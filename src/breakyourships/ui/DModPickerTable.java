@@ -146,11 +146,18 @@ public class DModPickerTable {
             this.tableBodyPanel.removeComponent(comp);
         }
         createTableUI();
+        refreshRows();
         this.tableBodyPanel.getPosition().setSuspendRecompute(false);
     }
 
     public void addRow(DModPickerTableRow row) {
         this.rows.add(row);
+    }
+
+    public void refreshRows() {
+        for (DModPickerTableRow row : this.rows) {
+            row.refresh();
+        }
     }
 
     public void sort(String colId) {
