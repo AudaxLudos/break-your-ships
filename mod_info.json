@@ -2,7 +2,7 @@
     "id": "breakyourships",
     "name": "Break Your Ships",
     "author": "Audax",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Replaces the vanilla D-mod removal UI with a custom interface that also allows D-mods to be added to ships. Includes an option to increase a ship's S-mod limit.",
     "gameVersion": "0.98.5a",
     "jars": [
