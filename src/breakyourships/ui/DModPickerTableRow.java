@@ -90,7 +90,7 @@ public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
             this.lockedIconPanel.setOpacity(1f);
             this.unlockedIconPanel.setOpacity(0f);
         }
-        if (this.dModPickerUI.getDModCannotAddReason(this.dMod) != null && !this.dModPickerUI.getDModsToAdd().contains(this.dMod.getId())) {
+        if (this.dModPickerUI.getDModCannotModifyReason(this.dMod) != null && !this.dModPickerUI.getDModsToAdd().contains(this.dMod.getId())) {
             this.nameLabel.setColor(Misc.getNegativeHighlightColor());
             ((ImagePlugin) this.lockedIconPanel.getPlugin()).setColor(Misc.getNegativeHighlightColor());
             ((ImagePlugin) this.unlockedIconPanel.getPlugin()).setColor(Misc.getNegativeHighlightColor());

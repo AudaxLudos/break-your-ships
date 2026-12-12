@@ -4,10 +4,7 @@ import breakyourships.ui.plugins.BackgroundPlugin;
 import breakyourships.utils.ReflectionUtils;
 import breakyourships.utils.UIUtils;
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
-import com.fs.starfarer.api.campaign.CampaignFleetAPI;
-import com.fs.starfarer.api.campaign.InteractionDialogAPI;
-import com.fs.starfarer.api.campaign.SectorEntityToken;
+import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -202,7 +199,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
                 }
             }
         } else if (buttonId instanceof HullModSpecAPI hullModSpec) {
-            if (getDModCannotAddReason(hullModSpec) == null) {
+            if (getDModCannotModifyReason(hullModSpec) == null) {
                 String hullmodId = hullModSpec.getId();
                 if (variant.hasHullMod(hullmodId) && !this.dModsToRemove.contains(hullmodId) && !this.dModsToAdd.contains(hullmodId)) {
                     DModManager.removeDMod(variant, hullmodId);
@@ -220,7 +217,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
                     this.dModsToAdd.add(hullmodId);
                 }
             } else {
-                Global.getSector().getCampaignUI().getMessageDisplay().addMessage(getDModCannotAddReason(hullModSpec), Misc.getNegativeHighlightColor());
+                Global.getSector().getCampaignUI().getMessageDisplay().addMessage(getDModCannotModifyReason(hullModSpec), Misc.getNegativeHighlightColor());
             }
         } else if (buttonId == "action_repair_all") {
             for (String hullmodId : this.dModsToAdd) {
@@ -305,17 +302,22 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         this.tableWidget.recreateTableUI();
     }
 
-    public String getDModCannotAddReason(HullModSpecAPI dMod) {
+    public String getDModCannotModifyReason(HullModSpecAPI dMod) {
         ShipVariantAPI variant = this.ship.getVariant();
         boolean auto = Misc.isAutomated(variant);
         boolean civ = variant.getHullSpec().getHints().contains(ShipHullSpecAPI.ShipTypeHints.CIVILIAN);
         boolean phase = variant.getHullSpec().isPhase();
         boolean peakTime = variant.getHullSpec().getNoCRLossTime() < 10000;
         boolean shields = variant.getHullSpec().getDefenseType() == ShieldAPI.ShieldType.FRONT || variant.getHullSpec().getDefenseType() == ShieldAPI.ShieldType.OMNI;
+        boolean tradeOpen = Global.getSector().getCampaignUI().getCore2().getTradeMode() == CampaignUIAPI.CoreUITradeMode.OPEN;
+        boolean docked = ReflectionUtils.invoke("getOther", this.coreUI, new Object[]{}, null, null) instanceof SectorEntityToken s && s.getMarket() != null && !s.getMarket().isPlanetConditionMarketOnly();
         int partsTotal = DModPickerUI.getAvailableParts();
         int partsUsed = this.dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod();
         int partsRemaining = partsTotal - partsUsed - variant.getHullSpec().getPartsPerDmod();
 
+        if (this.originalDMods.contains(dMod.getId()) && variant.hasHullMod(dMod.getId()) && (!tradeOpen || !docked)) {
+            return "Must be legally docked at a market to repair d-mods";
+        }
         if (DModManager.getNumDMods(variant) >= DModManager.MAX_DMODS_FROM_COMBAT && !variant.hasHullMod(dMod.getId())) {
             return "Maximum amount of d-mods reached";
         }

@@ -157,8 +157,8 @@ public class DModPickerTable {
         this.rowsSorted = this.rows;
         Comparator<DModPickerTableRow> comparator = (o1, o2) -> {
             if (Objects.equals(colId, "sort_status")) {
-                boolean aCanAdd = this.dModPickerUI.getDModCannotAddReason(o1.getDMod()) == null;
-                boolean bCanAdd = this.dModPickerUI.getDModCannotAddReason(o2.getDMod()) == null;
+                boolean aCanAdd = this.dModPickerUI.getDModCannotModifyReason(o1.getDMod()) == null;
+                boolean bCanAdd = this.dModPickerUI.getDModCannotModifyReason(o2.getDMod()) == null;
                 boolean aHasHullmod = this.ship.getVariant().hasHullMod(o1.getDMod().getId());
                 boolean bHasHullmod = this.ship.getVariant().hasHullMod(o2.getDMod().getId());
                 boolean aIsToRemove = this.dModPickerUI.getDModsToRemove().contains(o1.getDMod().getId());
