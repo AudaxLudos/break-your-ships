@@ -3,7 +3,7 @@ package breakyourships.ui;
 import breakyourships.ui.tooltips.StringTooltipCreator;
 import breakyourships.utils.UIUtils;
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.campaign.*;
+import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
@@ -22,7 +22,7 @@ public class SModRaiseLimitButton extends BaseCustomUIPanelPlugin {
         button.setShortcut(Keyboard.KEY_R, false);
         button.setEnabled(SModRaiseLimitUI.canAffordStoryPointsCost(ship.getVariant()));
         if (!button.isEnabled()) {
-            mainElem.addTooltipTo(new StringTooltipCreator("Not enough story points"), button, TooltipMakerAPI.TooltipLocation.ABOVE);
+            mainElem.addTooltipTo(new StringTooltipCreator("Not enough story points to increase s-mod limit.", 400f, true), button, TooltipMakerAPI.TooltipLocation.ABOVE);
         }
         this.mainPanel.addUIElement(mainElem).setXAlignOffset(-5f);
     }

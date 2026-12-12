@@ -55,53 +55,6 @@ public class SModRaiseLimitUI extends BaseCustomUIPanelPlugin {
         this.mainPanel.addComponent(contentPanel);
     }
 
-    @Override
-    public void buttonPressed(Object buttonId) {
-        if (buttonId == "action_confirm") {
-            ShipVariantAPI variant = this.ship.getVariant();
-            Global.getSoundPlayer().playSound("ui_char_spent_story_point", 1f, 1f, Global.getSoundPlayer().getListenerPos(), new Vector2f());
-            Global.getSector().getPlayerStats().spendStoryPoints(getStoryPointCost(variant), true, null, true, 0f, null);
-            increaseSModLimit(variant);
-            installSModTracker(variant);
-
-            Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
-            Global.getSector().getPlayerFleet().getFleetData().syncIfNeeded();
-            ReflectionUtils.invoke("saveCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
-            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
-            ReflectionUtils.invoke("setForceSetMemberNextCall", this.refitPanel, new Object[]{true}, null, 0);
-            ReflectionUtils.invoke("setFleetMember", this.shipDisplay, new Object[]{this.ship.getFleetMember()}, null, 1);
-            ReflectionUtils.invoke("setFleetMember", this.designDisplay, new Object[]{this.ship.getFleetMember()}, null, 1);
-            ReflectionUtils.invoke("setForceSetMemberNextCall", this.refitPanel, new Object[]{false}, null, 0);
-            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
-
-            // Vanilla code does this but may not be needed at all
-            Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
-            Global.getSector().getPlayerFleet().getFleetData().syncIfNeeded();
-            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
-
-            dismissUI();
-        } else if (buttonId == "action_cancel") {
-            dismissUI();
-        }
-    }
-
-    @Override
-    public void processInput(List<InputEventAPI> events) {
-        for (InputEventAPI event : events) {
-            if (event.isKeyboardEvent() && event.getEventValue() == Keyboard.KEY_ESCAPE) {
-                dismissUI();
-            }
-        }
-    }
-
-    public void dismissUI() {
-        this.coreUI.removeComponent(this.mainPanel);
-    }
-
-    public CustomPanelAPI getMainPanel() {
-        return this.mainPanel;
-    }
-
     public static String getVariantCustomTag(ShipVariantAPI variant) {
         String tag = "";
         if (!variant.getTags().isEmpty()) {
@@ -154,7 +107,7 @@ public class SModRaiseLimitUI extends BaseCustomUIPanelPlugin {
             return 0;
         }
         ShipVariantAPI variant = fleetMember.getVariant();
-        if (variant!= null) {
+        if (variant != null) {
             tag = getVariantCustomTag(variant);
         }
 
@@ -164,5 +117,52 @@ public class SModRaiseLimitUI extends BaseCustomUIPanelPlugin {
         }
 
         return maxSModLimit;
+    }
+
+    @Override
+    public void buttonPressed(Object buttonId) {
+        if (buttonId == "action_confirm") {
+            ShipVariantAPI variant = this.ship.getVariant();
+            Global.getSoundPlayer().playSound("ui_char_spent_story_point", 1f, 1f, Global.getSoundPlayer().getListenerPos(), new Vector2f());
+            Global.getSector().getPlayerStats().spendStoryPoints(getStoryPointCost(variant), true, null, true, 0f, null);
+            increaseSModLimit(variant);
+            installSModTracker(variant);
+
+            Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
+            Global.getSector().getPlayerFleet().getFleetData().syncIfNeeded();
+            ReflectionUtils.invoke("saveCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+            ReflectionUtils.invoke("setForceSetMemberNextCall", this.refitPanel, new Object[]{true}, null, 0);
+            ReflectionUtils.invoke("setFleetMember", this.shipDisplay, new Object[]{this.ship.getFleetMember()}, null, 1);
+            ReflectionUtils.invoke("setFleetMember", this.designDisplay, new Object[]{this.ship.getFleetMember()}, null, 1);
+            ReflectionUtils.invoke("setForceSetMemberNextCall", this.refitPanel, new Object[]{false}, null, 0);
+            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+
+            // Vanilla code does this but may not be needed at all
+            Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
+            Global.getSector().getPlayerFleet().getFleetData().syncIfNeeded();
+            ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
+
+            dismissUI();
+        } else if (buttonId == "action_cancel") {
+            dismissUI();
+        }
+    }
+
+    @Override
+    public void processInput(List<InputEventAPI> events) {
+        for (InputEventAPI event : events) {
+            if (event.isKeyboardEvent() && event.getEventValue() == Keyboard.KEY_ESCAPE) {
+                dismissUI();
+            }
+        }
+    }
+
+    public void dismissUI() {
+        this.coreUI.removeComponent(this.mainPanel);
+    }
+
+    public CustomPanelAPI getMainPanel() {
+        return this.mainPanel;
     }
 }
