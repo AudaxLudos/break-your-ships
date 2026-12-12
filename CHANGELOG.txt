@@ -1,0 +1,4 @@
+### 0.8.0-alpha
+- Add custom UI for raising s-mod limits
+- Add custom UI for removing or adding d-mods
+- Add initial mod files
