@@ -1,0 +1,11 @@
+{
+    "masterVersionFile": "https://raw.githubusercontent.com/AudaxLudos/break-your-ships/main/BreakYourShips.version",
+    "modName": "Sector Expansion Pack",
+    "modVersion": {
+            "major": "0",
+            "minor": "8",
+            "patch": "0"
+    },
+    "directDownloadURL": "https://github.com/AudaxLudos/break-your-ships/releases/latest/download/BreakYourShips.zip",
+    "changelogURL": "https://raw.githubusercontent.com/AudaxLudos/break-your-ships/main/CHANGELOG.txt"
+}
