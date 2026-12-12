@@ -1,15 +1,19 @@
 package breakyourships.ui;
 
+import breakyourships.ui.plugins.BackgroundPlugin;
 import breakyourships.ui.plugins.ImagePlugin;
 import breakyourships.ui.tooltips.DModTooltipCreator;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.ui.*;
+import com.fs.starfarer.api.util.FaderUtil;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.*;
+import java.util.List;
 
 public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
     private final ShipAPI ship;
@@ -19,6 +23,10 @@ public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
     private final LabelAPI nameLabel;
     private final CustomPanelAPI lockedIconPanel;
     private final CustomPanelAPI unlockedIconPanel;
+    private final CustomPanelAPI hoverBg;
+    private final FaderUtil hoverFader = new FaderUtil(0f, 0.05f, 0.25f);
+    private final FaderUtil flashFader = new FaderUtil(0f, 0.01f, 0.3f);
+    private boolean mouseOver = false;
 
     public DModPickerTableRow(float width, ShipAPI ship, HullModSpecAPI dMod, DModPickerUI dModPickerUI) {
         this.ship = ship;
@@ -26,10 +34,28 @@ public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
         this.dModPickerUI = dModPickerUI;
 
         this.mainPanel = Global.getSettings().createCustom(width - 8f, 36f, this);
+
         TooltipMakerAPI rowButtonElem = this.mainPanel.createUIElement(width - 8f, 36f, false);
-        ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, Misc.getDarkPlayerColor(), new Color(0, 0, 0, 255), Alignment.MID, CutStyle.NONE, width - 8f, 36f, 0f);
+        Color transparent = new Color(0, 0, 0, 0);
+        ButtonAPI tempBtn = rowButtonElem.addButton("", dMod, new Color(0, 0, 0, 255), transparent, Alignment.MID, CutStyle.NONE, width - 8f, 36f, 0f);
+        tempBtn.setGlowBrightness(0f);
+        tempBtn.setFlashBrightness(0f);
+        tempBtn.setHighlightBrightness(0f);
+        tempBtn.setQuickMode(true);
         rowButtonElem.addTooltipTo(new DModTooltipCreator(dMod, this.ship), tempBtn, TooltipMakerAPI.TooltipLocation.RIGHT);
         this.mainPanel.addUIElement(rowButtonElem);
+
+        // Hover/press highlight. Its opacity follows the hover and press faders (see advance()), so it is
+        // fully invisible when idle and the refit ship display shows through the table.
+        TooltipMakerAPI col0Elem = this.mainPanel.createUIElement(width - 8f, 36f, false);
+        BackgroundPlugin testBgPlugin = new BackgroundPlugin();
+        testBgPlugin.setBackgroundFullscreen(false);
+        testBgPlugin.setBackgroundAdditive(true);
+        testBgPlugin.setBackgroundColor(new Color(31, 94, 112, 175));
+        this.hoverBg = this.mainPanel.createCustomPanel(width - 8f, 36f, testBgPlugin);
+        this.hoverBg.setOpacity(0f);
+        col0Elem.addCustom(this.hoverBg, 0f);
+        this.mainPanel.addUIElement(col0Elem);
 
         TooltipMakerAPI col1Elem = this.mainPanel.createUIElement(300f, 36f, false);
         TooltipMakerAPI colName = col1Elem.beginImageWithText(dMod.getSpriteName(), 32f);
@@ -66,6 +92,19 @@ public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
 
     @Override
     public void advance(float amount) {
+        if (this.mouseOver) {
+            this.hoverFader.fadeIn();
+        } else {
+            this.hoverFader.fadeOut();
+        }
+        this.hoverFader.advance(amount);
+        if (this.flashFader.isFadedIn()) {
+            this.flashFader.fadeOut();
+        }
+        this.flashFader.advance(amount);
+        // Hover glow strength 0.2, click flash 0.3 (tweak these to taste)
+        this.hoverBg.setOpacity(Math.min(1f, this.hoverFader.getBrightness() * 0.75f + this.flashFader.getBrightness() * 0.25f));
+
         if (this.ship.getVariant().hasHullMod(this.dMod.getId())) {
             this.nameLabel.setColor(Misc.getHighlightColor());
             ((ImagePlugin) this.lockedIconPanel.getPlugin()).setColor(Misc.getHighlightColor());
@@ -98,7 +137,15 @@ public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
     }
 
     @Override
+    public void processInput(List<InputEventAPI> events) {
+        for (InputEventAPI event : events) {
+            this.mouseOver = this.mainPanel.getPosition().containsEvent(event);
+        }
+    }
+
+    @Override
     public void buttonPressed(Object buttonId) {
+        this.flashFader.fadeIn();
         this.dModPickerUI.buttonPressed(buttonId);
     }
 

@@ -100,6 +100,26 @@ public class UIUtils {
         GL11.glEnd();
     }
 
+    public static void renderQuadAdditive(float x, float y, float width, float height, Color color, float alphaMult) {
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+
+        GL11.glColor4ub((byte) color.getRed(),
+                (byte) color.getGreen(),
+                (byte) color.getBlue(),
+                (byte) (color.getAlpha() * alphaMult));
+
+        GL11.glBegin(GL11.GL_QUADS);
+        {
+            GL11.glVertex2f(x, y);
+            GL11.glVertex2f(x, y + height);
+            GL11.glVertex2f(x + width, y + height);
+            GL11.glVertex2f(x + width, y);
+        }
+        GL11.glEnd();
+    }
+
     public static void renderBorder(float x, float y, float width, float height, float thickness, Color color, float alphaMult, boolean drawTop, boolean drawBottom, boolean drawLeft, boolean drawRight) {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);

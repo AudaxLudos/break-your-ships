@@ -15,6 +15,7 @@ public class BackgroundPlugin extends BaseCustomUIPanelPlugin {
 
     private boolean hasBackground = true;
     private boolean backgroundFullscreen = true;
+    private boolean backgroundAdditive = false;
     private Color backgroundColor = Color.MAGENTA;
 
     private boolean hasBorder = false;
@@ -79,7 +80,11 @@ public class BackgroundPlugin extends BaseCustomUIPanelPlugin {
                 width = this.position.getWidth();
                 height = this.position.getHeight();
             }
-            UIUtils.renderQuad(x, y, width, height, this.backgroundColor, alphaMult);
+            if (this.backgroundAdditive) {
+                UIUtils.renderQuadAdditive(x, y, width, height, this.backgroundColor, alphaMult);
+            } else {
+                UIUtils.renderQuad(x, y, width, height, this.backgroundColor, alphaMult);
+            }
         }
     }
 
@@ -106,6 +111,13 @@ public class BackgroundPlugin extends BaseCustomUIPanelPlugin {
 
     public void setBackgroundColor(Color backgroundColor) {
         this.backgroundColor = backgroundColor;
+    }
+
+    /**
+     * Draw the background with additive blending (brightens what's underneath, like vanilla button glows).
+     */
+    public void setBackgroundAdditive(boolean backgroundAdditive) {
+        this.backgroundAdditive = backgroundAdditive;
     }
 
     public void setHasBorder(boolean hasBorder) {
