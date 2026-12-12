@@ -1,3 +1,9 @@
+### 1.0.0
+#### Not save compatible with saves on 0.8.0-alpha and below
+- Fix save and crash errors when game updates
+- Add lunalib settings (soft dependency so not required)
+- Fix custom refit UI buttons being duplicated on refresh
+
 ### 0.8.0-alpha
 - Add custom UI for raising s-mod limits
 - Add custom UI for removing or adding d-mods
