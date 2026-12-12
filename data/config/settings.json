@@ -1,0 +1,3 @@
+{
+  "bys_canRaiseSModLimits": true, # Default true. Sets if you can increase the smod limit of a ship in the refit menu.
+}

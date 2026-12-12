@@ -1,5 +1,6 @@
 package breakyourships.listeners;
 
+import breakyourships.Settings;
 import breakyourships.ui.DModPickerButton;
 import breakyourships.ui.SModRaiseLimitButton;
 import breakyourships.utils.ReflectionUtils;
@@ -38,7 +39,9 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
         if (tab.equals(CoreUITabId.REFIT)) {
             this.insideRefitScreen = true;
             replaceRepairDModsButton();
-            addSModRaiseLimitButton();
+            if (Settings.CAN_RAISE_SMOD_LIMITS) {
+                addSModRaiseLimitButton();
+            }
         }
     }
 
@@ -60,7 +63,9 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
     public void reportRefreshedCharacterStatEffects() {
         if (this.insideRefitScreen) {
             replaceRepairDModsButton();
-            addSModRaiseLimitButton();
+            if (Settings.CAN_RAISE_SMOD_LIMITS) {
+                addSModRaiseLimitButton();
+            }
         }
     }
 
