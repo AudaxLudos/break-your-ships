@@ -20,8 +20,7 @@ import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
 import com.fs.starfarer.api.util.Misc;
-import com.fs.starfarer.coreui.refit.ooOO;
-import com.fs.starfarer.loading.specs.HullVariantSpec;
+
 import org.apache.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 
@@ -29,7 +28,7 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
+public class DModPickerUI extends BaseCustomUIPanelPlugin {
     public static final Logger log = Global.getLogger(DModPickerUI.class);
     private final ShipAPI ship;
     private final UIPanelAPI coreUI;
@@ -46,7 +45,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
     private DModPickerTable tableWidget;
     private int origNumCaps = 0;
     private int origNumVents = 0;
-
 
     public DModPickerUI(ShipAPI ship, UIPanelAPI coreUI, UIPanelAPI refitPanel) {
         this.ship = ship;
@@ -66,11 +64,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
 
         float width = this.refitPanel.getWidth();
         float height = this.refitPanel.getHeight();
-        HullVariantSpec variant = (HullVariantSpec) ReflectionUtils.invoke("getCurrentVariant", this.shipDisplay, new Object[]{}, null, null);
-        if (variant == null) {
-            log.error("Failed to get refit ship variant");
-            return;
-        }
+        ShipVariantAPI variant = this.ship.getVariant();
         this.origNumCaps = variant.getNumFluxCapacitors();
         this.origNumVents = variant.getNumFluxVents();
 
@@ -116,13 +110,11 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         }
         ReflectionUtils.invoke("syncWithVariant", this.shipStatsDisplay, new Object[]{variant}, null, 1);
         ReflectionUtils.invoke("syncWithVariant", this.shipStatsDisplay, new Object[]{variant}, null, 1);
-        // Default reflection invoke call doesn't seem to work here
-        ReflectionUtils.ReflectedMethod method = ReflectionUtils.INSTANCE.getMethod("setDelegate", ooOO.class, null, null, null);
-        if (method == null) {
-            log.error("Failed to set ship stats updater script");
-            return;
+        // The stats display's delegate interface is obfuscated (and renamed between game versions), so implement
+        // it at runtime: its notifyRefitVariantChanged() is forwarded to ours.
+        if (!ReflectionUtils.setInterfaceDelegate(this.shipStatsDisplay, "setDelegate", this, "notifyRefitVariantChanged")) {
+            log.error("Failed to set ship stats display delegate");
         }
-        method.invoke(this.shipStatsDisplay, this);
         UIPanelAPI modsWidget = (UIPanelAPI) ReflectionUtils.invoke("getMods", this.shipStatsDisplay, new Object[]{}, null, null);
         if (modsWidget == null) {
             log.error("Failed to get refit ship mods display");
@@ -403,7 +395,12 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         syncUIWithVariant();
     }
 
-    @Override
+    /**
+     * Called by the vanilla ship stats display when it changes the variant, through the proxy that
+     * ReflectionUtils.setInterfaceDelegate() creates in the constructor. The proxy finds this method by name,
+     * so keep it public, with no parameters and a void return, and don't rename it.
+     */
+    @SuppressWarnings("unused")
     public void notifyRefitVariantChanged() {
         syncUIWithVariant();
         this.infoWidget.recreateUI();

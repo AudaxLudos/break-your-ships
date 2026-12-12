@@ -13,7 +13,7 @@ public class ModPlugin extends BaseModPlugin {
         ListenerManagerAPI listenerManager = Global.getSector().getListenerManager();
 
         if (!listenerManager.hasListenerOfClass(RefitUIListener.class)) {
-            listenerManager.addListener(new RefitUIListener());
+            listenerManager.addListener(new RefitUIListener(), true);
         }
     }
 }

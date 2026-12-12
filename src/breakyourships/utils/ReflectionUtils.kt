@@ -1,5 +1,6 @@
 package breakyourships.utils
 
+import java.lang.invoke.MethodHandleProxies
 import java.lang.invoke.MethodHandles
 import java.lang.invoke.MethodType
 
@@ -137,6 +138,61 @@ internal object ReflectionUtils {
             }
             set //Returns the list
         }.contains(type)
+    }
+
+    /**
+     * Returns the parameter types of the first method on [clazz] named [methodName] (optionally with exactly
+     * [parameterCount] parameters), or null if there is none. Useful for discovering obfuscated parameter types.
+     */
+    @JvmStatic
+    fun getMethodParameterTypes(methodName: String, clazz: Class<*>, parameterCount: Int? = null): List<Class<*>>? {
+        val methods = (clazz.methods + clazz.declaredMethods) as Array<out Any>
+        for (method in methods) {
+            if (getMethodNameHandle.invoke(method) != methodName) continue
+            val params = (getMethodParametersHandle.invoke(method) as Array<*>).map { it as Class<*> }
+            if (parameterCount != null && params.size != parameterCount) continue
+            return params
+        }
+        return null
+    }
+
+    /**
+     * Creates an instance of [interfaceClass], which can be an obfuscated game interface, whose single abstract
+     * method calls the public method [targetMethodName] on [target]. The target method must take the same
+     * parameters and return the same type as the interface method.
+     *
+     * Lets mod code implement game callbacks without naming obfuscated classes, whose names change between
+     * game versions. Uses java.lang.invoke only, so it works under Starsector's reflection restrictions.
+     */
+    @JvmStatic
+    fun createInterfaceProxy(interfaceClass: Class<*>, target: Any, targetMethodName: String): Any? {
+        if (!interfaceClass.isInterface) return null
+        val interfaceMethod = (interfaceClass.methods as Array<out Any>).singleOrNull() ?: return null
+        val params = (getMethodParametersHandle.invoke(interfaceMethod) as Array<*>).map { it as Class<*> }
+        val returnType = getMethodReturnTypeHandle.invoke(interfaceMethod) as Class<*>
+
+        val handle = try {
+            MethodHandles.publicLookup()
+                .findVirtual(target.javaClass, targetMethodName, MethodType.methodType(returnType, params))
+                .bindTo(target)
+        } catch (e: ReflectiveOperationException) {
+            return null
+        }
+        return MethodHandleProxies.asInterfaceInstance(interfaceClass, handle)
+    }
+
+    /**
+     * Calls the setter [setterName] with one parameter on [instance], passing a proxy of the setter's (possibly
+     * obfuscated) parameter interface, forwarding that interface's method to [targetMethodName] on [target].
+     * Returns false if the setter, its interface or the target method could not be found.
+     */
+    @JvmStatic
+    fun setInterfaceDelegate(instance: Any, setterName: String, target: Any, targetMethodName: String): Boolean {
+        val interfaceClass = getMethodParameterTypes(setterName, instance.javaClass, 1)?.first() ?: return false
+        val proxy = createInterfaceProxy(interfaceClass, target, targetMethodName) ?: return false
+        val setter = getMethod(setterName, instance.javaClass, null, 1, null) ?: return false
+        setter.invoke(instance, proxy)
+        return true
     }
 
     //Cache for method names to reduce reflection calls during UI Crawling
