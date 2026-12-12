@@ -21,7 +21,7 @@ import org.apache.log4j.Logger;
 import java.util.Objects;
 
 public class RefitUIListener implements CoreInteractionListener, CoreUITabListener, RefitScreenListener, CharacterStatsRefreshListener {
-    public static Logger log = Global.getLogger(RefitUIListener.class);
+    public static final Logger log = Global.getLogger(RefitUIListener.class);
     private boolean insideRefitScreen = false;
     private ShipAPI lastSelectedRealShip;
 
@@ -36,7 +36,7 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
     public void reportOpenedCoreTab(CoreUITabId tab, Object param) {
         if (tab.equals(CoreUITabId.REFIT)) {
             this.insideRefitScreen = true;
-            // replaceRepairDModsButton();
+            replaceRepairDModsButton();
         }
     }
 
@@ -79,7 +79,7 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
         if (buttonToHide != null) {
             buttonToHide.setOpacity(0f);
             Pair<ShipAPI, ShipAPI> moduleAndRoot = getSelectedShip();
-            final ShipAPI module = moduleAndRoot.one;
+            ShipAPI module = moduleAndRoot.one;
             ShipAPI root = moduleAndRoot.two;
             designDisplay.addComponent(new DModPickerButton(module).getMainPanel());
         } else {

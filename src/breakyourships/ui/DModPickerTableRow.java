@@ -11,7 +11,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import java.awt.*;
 
-public class DModTableRow extends BaseCustomUIPanelPlugin {
+public class DModPickerTableRow extends BaseCustomUIPanelPlugin {
     private final ShipAPI ship;
     private final HullModSpecAPI dMod;
     private final DModPickerUI dModPickerUI;
@@ -20,7 +20,7 @@ public class DModTableRow extends BaseCustomUIPanelPlugin {
     private final CustomPanelAPI lockedIconPanel;
     private final CustomPanelAPI unlockedIconPanel;
 
-    public DModTableRow(float width, ShipAPI ship, HullModSpecAPI dMod, DModPickerUI dModPickerUI) {
+    public DModPickerTableRow(float width, ShipAPI ship, HullModSpecAPI dMod, DModPickerUI dModPickerUI) {
         this.ship = ship;
         this.dMod = dMod;
         this.dModPickerUI = dModPickerUI;

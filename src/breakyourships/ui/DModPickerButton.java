@@ -10,7 +10,7 @@ import org.apache.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 
 public class DModPickerButton extends BaseCustomUIPanelPlugin {
-    public static Logger log = Global.getLogger(DModPickerButton.class);
+    public static final Logger log = Global.getLogger(DModPickerButton.class);
     private final CustomPanelAPI mainPanel;
     private final ShipAPI ship;
 

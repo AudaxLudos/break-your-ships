@@ -13,7 +13,6 @@ import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
-import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.DModManager;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
@@ -34,20 +33,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
-    public static Logger log = Global.getLogger(DModPickerUI.class);
+    public static final Logger log = Global.getLogger(DModPickerUI.class);
     private final ShipAPI ship;
     private final UIPanelAPI coreUI;
     private final UIPanelAPI refitPanel;
     private final List<String> dModsToRemove = new ArrayList<>();
     private final List<String> dModsToAdd = new ArrayList<>();
-    private List<String> originalDMods = new ArrayList<>();
+    private final List<String> originalDMods;
+    private final UIPanelAPI shipDisplay;
     private CustomPanelAPI mainPanel;
+    private UIPanelAPI designDisplay;
     private UIPanelAPI shipOpDisplay;
     private UIPanelAPI shipStatsDisplay;
-    private DModPickerInfoWidget infoWidget;
+    private DModPickerInfo infoWidget;
+    private DModPickerTable tableWidget;
     private int origNumCaps = 0;
     private int origNumVents = 0;
-    private DModTable dModPickerTable;
 
 
     public DModPickerUI(ShipAPI ship, UIPanelAPI coreUI, UIPanelAPI refitPanel) {
@@ -55,15 +56,20 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         this.coreUI = coreUI;
         this.refitPanel = refitPanel;
         this.originalDMods = this.ship.getVariant().getSortedMods().stream().filter(s -> Global.getSettings().getHullModSpec(s).hasTag(Tags.HULLMOD_DMOD)).sorted(String::compareToIgnoreCase).toList();
-        UIPanelAPI shipPanel = UIUtils.getShipDisplay();
-        if (shipPanel == null) {
+        this.shipDisplay = UIUtils.getShipDisplay();
+        if (this.shipDisplay == null) {
             log.error("Failed to get refit ship display");
+            return;
+        }
+        this.designDisplay = UIUtils.getRefitDesignDisplay();
+        if (this.designDisplay == null) {
+            log.error("Failed to get refit design display");
             return;
         }
 
         float width = this.refitPanel.getWidth();
         float height = this.refitPanel.getHeight();
-        HullVariantSpec variant = (HullVariantSpec) ReflectionUtils.invoke("getCurrentVariant", shipPanel, new Object[]{}, null, null);
+        HullVariantSpec variant = (HullVariantSpec) ReflectionUtils.invoke("getCurrentVariant", this.shipDisplay, new Object[]{}, null, null);
         if (variant == null) {
             log.error("Failed to get refit ship variant");
             return;
@@ -77,14 +83,14 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         this.mainPanel = Global.getSettings().createCustom(width, height, bgPlugin);
         TooltipMakerAPI mainElem = this.mainPanel.createUIElement(width, height, false);
 
-        this.dModPickerTable = new DModTable(702f, 531f, this.ship, this);
+        this.tableWidget = new DModPickerTable(702f, 531f, this.ship, this);
         for (HullModSpecAPI dMod : DModManager.getModsWithTags(Tags.HULLMOD_DMOD)) {
-            this.dModPickerTable.addRow(new DModTableRow(702f, this.ship, dMod, this));
+            this.tableWidget.addRow(new DModPickerTableRow(702f, this.ship, dMod, this));
         }
-        this.dModPickerTable.sort("sort_hullmod");
-        this.dModPickerTable.sort("sort_hullmod");
-        this.dModPickerTable.recreateTableUI();
-        mainElem.addCustom(this.dModPickerTable.getMainPanel(), 0f);
+        this.tableWidget.sort("sort_hullmod");
+        this.tableWidget.sort("sort_hullmod");
+        this.tableWidget.recreateTableUI();
+        mainElem.addCustom(this.tableWidget.getMainPanel(), 0f);
 
         // Ship OP display Start
         UIPanelAPI origShipOpPanel = UIUtils.getShipOpDisplay();
@@ -98,7 +104,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         }
         ReflectionUtils.invoke("syncWithVariant", this.shipOpDisplay, new Object[]{variant}, null, 1);
         ReflectionUtils.invoke("syncWithVariant", this.shipOpDisplay, new Object[]{variant}, null, 1);
-        mainElem.addCustomDoNotSetPosition(this.shipOpDisplay).getPosition().rightOfTop(this.dModPickerTable.getMainPanel(), 10f);
+        mainElem.addCustomDoNotSetPosition(this.shipOpDisplay).getPosition().rightOfTop(this.tableWidget.getMainPanel(), 10f);
         // Ship OP display Start
 
         // Ship stats display START
@@ -127,7 +133,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         }
         modsWidget.setOpacity(0f); // Hide hullmods list and buttons
         // D-mod actions info START
-        this.infoWidget = new DModPickerInfoWidget(this.shipOpDisplay.getWidth() - 29f, this.shipStatsDisplay.getHeight() + 17f, this);
+        this.infoWidget = new DModPickerInfo(this.shipOpDisplay.getWidth() - 29f, this.shipStatsDisplay.getHeight() + 17f, this);
         this.shipStatsDisplay.addComponent(this.infoWidget.getMainPanel()).relativeTo2(modsWidget, 1f, 1f, -1f, -1f, -5f, 0f);
         // D-mod actions info END
 
@@ -173,10 +179,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         }
     }
 
-    public static void reduceCR(FleetMemberAPI member, float amount) {
-        member.getRepairTracker().applyCREvent(-amount, "D-mod Added");
-    }
-
     @Override
     public void processInput(List<InputEventAPI> events) {
         for (InputEventAPI event : events) {
@@ -192,8 +194,8 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
         ShipVariantAPI variant = this.ship.getVariant();
 
         if (buttonId instanceof String s && s.contains("sort_")) {
-            this.dModPickerTable.sort(s);
-            for (ButtonAPI btn : this.dModPickerTable.getHeaderButtons()) {
+            this.tableWidget.sort(s);
+            for (ButtonAPI btn : this.tableWidget.getHeaderButtons()) {
                 if (btn.getCustomData() == s) {
                     btn.setChecked(false);
                     btn.flash(false, 0f, 0.5f);
@@ -228,13 +230,15 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
             int partsRemaining = getAvailableParts() - this.dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod();
             for (String hullmodId : this.originalDMods) {
                 HullModSpecAPI hullModSpec = Global.getSettings().getHullModSpec(hullmodId);
-                if (!this.dModsToRemove.contains(hullmodId) && variant.hasHullMod(hullmodId) && partsRemaining - variant.getHullSpec().getPartsPerDmod() > 0) {
+                if (!this.dModsToRemove.contains(hullmodId) && variant.hasHullMod(hullmodId) && partsRemaining - variant.getHullSpec().getPartsPerDmod() >= 0) {
                     this.dModsToRemove.add(hullModSpec.getId());
                     DModManager.removeDMod(variant, hullmodId);
                     partsRemaining -= variant.getHullSpec().getPartsPerDmod();
                 } else {
-                    Global.getSector().getCampaignUI().getMessageDisplay().addMessage("Not enough Domain-grade parts", Misc.getNegativeHighlightColor());
-                    break;
+                    if (partsRemaining - variant.getHullSpec().getPartsPerDmod() < 0) {
+                        Global.getSector().getCampaignUI().getMessageDisplay().addMessage("Not enough Domain-grade parts", Misc.getNegativeHighlightColor());
+                        break;
+                    }
                 }
             }
         } else if (buttonId == "action_reset") {
@@ -276,8 +280,8 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
             ReflectionUtils.invoke("saveCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
             ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
             ReflectionUtils.invoke("setForceSetMemberNextCall", this.refitPanel, new Object[]{true}, null, 0);
-            ReflectionUtils.invoke("setFleetMember", UIUtils.getShipDisplay(), new Object[]{this.ship.getFleetMember()}, null, 1);
-            ReflectionUtils.invoke("setFleetMember", UIUtils.getRefitDesignDisplay(), new Object[]{this.ship.getFleetMember()}, null, 1);
+            ReflectionUtils.invoke("setFleetMember", this.shipDisplay, new Object[]{this.ship.getFleetMember()}, null, 1);
+            ReflectionUtils.invoke("setFleetMember", this.designDisplay, new Object[]{this.ship.getFleetMember()}, null, 1);
             ReflectionUtils.invoke("setForceSetMemberNextCall", this.refitPanel, new Object[]{false}, null, 0);
             ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
 
@@ -287,7 +291,7 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
             ReflectionUtils.invoke("syncWithCurrentVariant", this.refitPanel, new Object[]{}, null, 0);
 
             removeParts(this.dModsToRemove.size() * variant.getHullSpec().getPartsPerDmod());
-            reduceCR(this.ship.getFleetMember(), this.dModsToAdd.size() * 0.2f);
+            this.ship.getFleetMember().getRepairTracker().applyCREvent(-this.dModsToAdd.size() * 0.2f, "D-mod Added");
 
             dismissUI();
         } else if (buttonId == "action_cancel") {
@@ -297,8 +301,8 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin implements ooOO.o {
 
         syncUIWithVariant();
         this.infoWidget.recreateUI();
-        this.dModPickerTable.updateLastYScrollerOffset();
-        this.dModPickerTable.recreateTableUI();
+        this.tableWidget.updateLastYScrollerOffset();
+        this.tableWidget.recreateTableUI();
     }
 
     public String getDModCannotAddReason(HullModSpecAPI dMod) {

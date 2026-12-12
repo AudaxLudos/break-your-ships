@@ -16,22 +16,22 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-public class DModTable {
+public class DModPickerTable {
     private final float width;
     private final float height;
     private final ShipAPI ship;
     private final DModPickerUI dModPickerUI;
     private final CustomPanelAPI mainPanel;
     private final CustomPanelAPI tableBodyPanel;
-    private final List<DModTableRow> rows = new ArrayList<>();
+    private final List<DModPickerTableRow> rows = new ArrayList<>();
     private final List<ButtonAPI> headerButtons = new ArrayList<>();
     private TooltipMakerAPI tableBodyElem;
     private float lastYScrollerOffset = 0f;
-    private List<DModTableRow> rowsSorted = new ArrayList<>();
+    private List<DModPickerTableRow> rowsSorted = new ArrayList<>();
     private String lastSortId = "sort_hullmod";
     private boolean sortAscending = false;
 
-    public DModTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
+    public DModPickerTable(float width, float height, ShipAPI ship, DModPickerUI dModPickerUI) {
         this.width = width;
         this.height = height;
         this.ship = ship;
@@ -132,7 +132,7 @@ public class DModTable {
 
     public void createTableUI() {
         this.tableBodyElem = this.tableBodyPanel.createUIElement(this.width, this.height - 20f - 3f, true);
-        for (DModTableRow row : this.rowsSorted) {
+        for (DModPickerTableRow row : this.rowsSorted) {
             this.tableBodyElem.addCustom(row.getMainPanel(), 0f);
         }
         this.tableBodyPanel.addUIElement(this.tableBodyElem);
@@ -143,26 +143,20 @@ public class DModTable {
 
     public void recreateTableUI() {
         this.tableBodyPanel.getPosition().setSuspendRecompute(true);
-        this.tableBodyPanel.removeComponent(this.tableBodyElem.getExternalScroller());
+        for (UIComponentAPI comp : this.tableBodyPanel.getChildrenCopy2()) {
+            this.tableBodyPanel.removeComponent(comp);
+        }
         createTableUI();
         this.tableBodyPanel.getPosition().setSuspendRecompute(false);
     }
 
-    public void updateLastYScrollerOffset() {
-        this.lastYScrollerOffset = this.tableBodyElem.getExternalScroller().getYOffset();
-    }
-
-    public CustomPanelAPI getMainPanel() {
-        return this.mainPanel;
-    }
-
-    public void addRow(DModTableRow row) {
+    public void addRow(DModPickerTableRow row) {
         this.rows.add(row);
     }
 
     public void sort(String colId) {
         this.rowsSorted = this.rows;
-        Comparator<DModTableRow> comparator = (o1, o2) -> {
+        Comparator<DModPickerTableRow> comparator = (o1, o2) -> {
             if (Objects.equals(colId, "sort_status")) {
                 boolean aCanAdd = this.dModPickerUI.getDModCannotAddReason(o1.getDMod()) == null;
                 boolean bCanAdd = this.dModPickerUI.getDModCannotAddReason(o2.getDMod()) == null;
@@ -212,6 +206,14 @@ public class DModTable {
             return i;
         });
         this.lastSortId = colId;
+    }
+
+    public void updateLastYScrollerOffset() {
+        this.lastYScrollerOffset = this.tableBodyElem.getExternalScroller().getYOffset();
+    }
+
+    public CustomPanelAPI getMainPanel() {
+        return this.mainPanel;
     }
 
     public List<ButtonAPI> getHeaderButtons() {
