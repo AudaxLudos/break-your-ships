@@ -26,6 +26,8 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
     public static final Logger log = Global.getLogger(RefitUIListener.class);
     private boolean insideRefitScreen = false;
     private ShipAPI lastSelectedRealShip;
+    private UIComponentAPI lastDModPickerButton;
+    private UIComponentAPI lastSModRaiseLimitButton;
 
     @Override
     public void reportAboutToOpenCoreTab(CoreUITabId tab, Object param) {
@@ -89,7 +91,9 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
             Pair<ShipAPI, ShipAPI> moduleAndRoot = getSelectedShip();
             ShipAPI module = moduleAndRoot.one;
             ShipAPI root = moduleAndRoot.two;
-            designDisplay.addComponent(new DModPickerButton(module).getMainPanel());
+            designDisplay.removeComponent(this.lastDModPickerButton);
+            this.lastDModPickerButton = new DModPickerButton(module).getMainPanel();
+            designDisplay.addComponent(this.lastDModPickerButton);
         } else {
             log.error("Failed to replace repair d-mods button");
         }
@@ -114,7 +118,9 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
             Pair<ShipAPI, ShipAPI> moduleAndRoot = getSelectedShip();
             ShipAPI module = moduleAndRoot.one;
             ShipAPI root = moduleAndRoot.two;
-            designDisplay.addComponent(new SModRaiseLimitButton(module).getMainPanel()).aboveMid(buttonReference, 3f);
+            designDisplay.removeComponent(this.lastSModRaiseLimitButton);
+            this.lastSModRaiseLimitButton = new SModRaiseLimitButton(module).getMainPanel();
+            designDisplay.addComponent(this.lastSModRaiseLimitButton).aboveMid(buttonReference, 3f);
         } else {
             log.error("Failed to add s-mod raise limit button");
         }
