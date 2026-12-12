@@ -37,7 +37,6 @@ public class DModPickerTable {
         this.ship = ship;
         this.dModPickerUI = dModPickerUI;
         BackgroundPlugin bgPlugin = new BackgroundPlugin();
-        bgPlugin.setFullscreen(false);
         bgPlugin.setHasBackground(false);
         bgPlugin.setHasBorder(true);
         bgPlugin.setDrawTopBorder(false);

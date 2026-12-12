@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignUIAPI;
 import com.fs.starfarer.api.campaign.CoreUIAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
+import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
 import org.lwjgl.opengl.GL11;
 
@@ -100,7 +101,6 @@ public class UIUtils {
     }
 
     public static void renderBorder(float x, float y, float width, float height, float thickness, Color color, float alphaMult, boolean drawTop, boolean drawBottom, boolean drawLeft, boolean drawRight) {
-
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -143,5 +143,59 @@ public class UIUtils {
             }
         }
         GL11.glEnd();
+    }
+
+    public static void renderTexturedBorder(float x, float y, float width, float height, Color color, float alphaMult, boolean additiveBlend, String textureId) {
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_BLEND);
+
+        SpriteAPI bot = Global.getSettings().getSprite("ui", textureId + "_bot");
+        SpriteAPI top = Global.getSettings().getSprite("ui", textureId + "_top");
+        SpriteAPI left = Global.getSettings().getSprite("ui", textureId + "_left");
+        SpriteAPI right = Global.getSettings().getSprite("ui", textureId + "_right");
+        SpriteAPI topLeft = Global.getSettings().getSprite("ui", textureId + "_top_left");
+        SpriteAPI topRight = Global.getSettings().getSprite("ui", textureId + "_top_right");
+        SpriteAPI bottomLeft = Global.getSettings().getSprite("ui", textureId + "_bot_left");
+        SpriteAPI bottomRight = Global.getSettings().getSprite("ui", textureId + "_bot_right");
+        float size = bot.getWidth();
+        float halfSize = size / 2f;
+
+        bot.setAlphaMult(alphaMult);
+        top.setAlphaMult(alphaMult);
+        left.setAlphaMult(alphaMult);
+        right.setAlphaMult(alphaMult);
+        topLeft.setAlphaMult(alphaMult);
+        topRight.setAlphaMult(alphaMult);
+        bottomLeft.setAlphaMult(alphaMult);
+        bottomRight.setAlphaMult(alphaMult);
+
+        if (additiveBlend) {
+            bot.setAdditiveBlend();
+            top.setAdditiveBlend();
+            left.setAdditiveBlend();
+            right.setAdditiveBlend();
+            topLeft.setAdditiveBlend();
+            topRight.setAdditiveBlend();
+            bottomLeft.setAdditiveBlend();
+            bottomRight.setAdditiveBlend();
+        }
+
+        bot.setColor(color);
+        top.setColor(color);
+        left.setColor(color);
+        right.setColor(color);
+        topLeft.setColor(color);
+        topRight.setColor(color);
+        bottomLeft.setColor(color);
+        bottomRight.setColor(color);
+
+        topLeft.renderAtCenter(x, y + height);
+        top.renderRegion(x + halfSize, y + height - halfSize, 0f, 0f, width / size - 1f, 1f);
+        topRight.renderAtCenter(x + width, y + height);
+        left.renderRegion(x - halfSize, y + halfSize, 0f, 0f, 1f, height / size - 1f);
+        right.renderRegion(x + width - halfSize, y + halfSize, 0f, 0f, 1f, (height / size) - 1f);
+        bottomLeft.renderAtCenter(x, y);
+        bot.renderRegion(x + halfSize, y - halfSize, 0f, 0f, width / size - 1f, 1f);
+        bottomRight.renderAtCenter(x + width, y);
     }
 }

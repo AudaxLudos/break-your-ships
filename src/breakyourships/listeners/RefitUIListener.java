@@ -1,6 +1,7 @@
 package breakyourships.listeners;
 
 import breakyourships.ui.DModPickerButton;
+import breakyourships.ui.SModRaiseLimitButton;
 import breakyourships.utils.ReflectionUtils;
 import breakyourships.utils.UIUtils;
 import com.fs.starfarer.api.Global;
@@ -37,6 +38,7 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
         if (tab.equals(CoreUITabId.REFIT)) {
             this.insideRefitScreen = true;
             replaceRepairDModsButton();
+            addSModRaiseLimitButton();
         }
     }
 
@@ -58,6 +60,7 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
     public void reportRefreshedCharacterStatEffects() {
         if (this.insideRefitScreen) {
             replaceRepairDModsButton();
+            addSModRaiseLimitButton();
         }
     }
 
@@ -84,6 +87,31 @@ public class RefitUIListener implements CoreInteractionListener, CoreUITabListen
             designDisplay.addComponent(new DModPickerButton(module).getMainPanel());
         } else {
             log.error("Failed to replace repair d-mods button");
+        }
+    }
+
+    public void addSModRaiseLimitButton() {
+        UIPanelAPI designDisplay = UIUtils.getRefitDesignDisplay();
+        ButtonAPI buttonReference = null;
+        if (designDisplay != null) {
+            for (UIComponentAPI parentComp : designDisplay.getChildrenCopy2()) {
+                if (parentComp instanceof ButtonAPI btn) {
+                    if (Objects.equals(btn.getText(), "Change s-mods...")) {
+                        buttonReference = btn;
+                    }
+                }
+            }
+        } else {
+            log.error("Failed to replace change s-mods button");
+        }
+
+        if (buttonReference != null) {
+            Pair<ShipAPI, ShipAPI> moduleAndRoot = getSelectedShip();
+            ShipAPI module = moduleAndRoot.one;
+            ShipAPI root = moduleAndRoot.two;
+            designDisplay.addComponent(new SModRaiseLimitButton(module).getMainPanel()).aboveMid(buttonReference, 3f);
+        } else {
+            log.error("Failed to add s-mod raise limit button");
         }
     }
 

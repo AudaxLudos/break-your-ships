@@ -12,10 +12,8 @@ import org.lwjgl.input.Keyboard;
 public class DModPickerButton extends BaseCustomUIPanelPlugin {
     public static final Logger log = Global.getLogger(DModPickerButton.class);
     private final CustomPanelAPI mainPanel;
-    private final ShipAPI ship;
 
     public DModPickerButton(ShipAPI ship) {
-        this.ship = ship;
         this.mainPanel = Global.getSettings().createCustom(190f, 25f, this);
         TooltipMakerAPI mainElem = this.mainPanel.createUIElement(190f, 25f, false);
         mainElem.setButtonFontOrbitron20();
@@ -26,7 +24,7 @@ public class DModPickerButton extends BaseCustomUIPanelPlugin {
 
     @Override
     public void buttonPressed(Object buttonId) {
-        if (buttonId instanceof ShipAPI) {
+        if (buttonId instanceof ShipAPI ship) {
             UIPanelAPI coreUI = UIUtils.getCoreUI();
             if (coreUI == null) {
                 log.error("Failed to show d-mod picker menu");
@@ -37,7 +35,7 @@ public class DModPickerButton extends BaseCustomUIPanelPlugin {
                 log.error("Failed to show d-mod picker menu");
                 return;
             }
-            UIComponentAPI component = new DModPickerUI(this.ship, coreUI, refitUI).getMainPanel();
+            UIComponentAPI component = new DModPickerUI(ship, coreUI, refitUI).getMainPanel();
             coreUI.addComponent(component).inTL(refitUI.getX() - 3f, 9f);
         }
     }
