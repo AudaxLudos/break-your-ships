@@ -76,6 +76,9 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin {
 
         this.tableWidget = new DModPickerTable(702f, 531f, this.ship, this);
         for (HullModSpecAPI dMod : DModManager.getModsWithTags(Tags.HULLMOD_DMOD)) {
+            if (dMod.getSourceMod() != null) {
+                continue;
+            }
             this.tableWidget.addRow(new DModPickerTableRow(702f, this.ship, dMod, this));
         }
         this.tableWidget.sort("sort_hullmod");
@@ -352,8 +355,6 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin {
     }
 
     public void dismissUI() {
-        this.dModsToRemove.clear();
-        this.dModsToAdd.clear();
         this.coreUI.removeComponent(this.mainPanel);
     }
 
@@ -398,9 +399,8 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin {
     }
 
     /**
-     * Called by the vanilla ship stats display when it changes the variant, through the proxy that
-     * ReflectionUtils.setInterfaceDelegate() creates in the constructor. The proxy finds this method by name,
-     * so keep it public, with no parameters and a void return, and don't rename it.
+     * Called by the vanilla ship stats display when it changes the variant, through
+     * the proxy that ReflectionUtils.setInterfaceDelegate() creates in the constructor.
      */
     @SuppressWarnings("unused")
     public void notifyRefitVariantChanged() {
