@@ -58,7 +58,7 @@ public class DModTooltipCreator extends BaseTooltipCreator {
         this.dModSpec.getEffect().addPostDescriptionSection(
                 tooltip,
                 this.ship.getHullSize(),
-                null,
+                this.ship,
                 getTooltipWidth(tooltip),
                 false
         );

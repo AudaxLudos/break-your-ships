@@ -283,9 +283,11 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin {
             this.ship.getFleetMember().getRepairTracker().applyCREvent(-this.dModsToAdd.size() * 0.2f, "Added new d-mods");
 
             dismissUI();
+            return;
         } else if (buttonId == "action_cancel") {
             resetVariant();
             dismissUI();
+            return;
         }
 
         syncUIWithVariant();
