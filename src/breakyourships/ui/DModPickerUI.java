@@ -77,7 +77,9 @@ public class DModPickerUI extends BaseCustomUIPanelPlugin {
         this.tableWidget = new DModPickerTable(702f, 531f, this.ship, this);
         for (HullModSpecAPI dMod : DModManager.getModsWithTags(Tags.HULLMOD_DMOD)) {
             if (dMod.getSourceMod() != null) {
-                continue;
+                if (!variant.getHullMods().contains(dMod.getId())) {
+                    continue;
+                }
             }
             this.tableWidget.addRow(new DModPickerTableRow(702f, this.ship, dMod, this));
         }
